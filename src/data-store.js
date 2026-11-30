@@ -426,8 +426,8 @@ export class FinanceDataStore {
     const record = {
       id: caseId,
       caseId,
-      displayName: savedPlan.customer?.displayName || "Fiktiver Testfall",
-      caseLabel: savedPlan.customer?.caseLabel || "Fiktive Arbeitskopie",
+      displayName: savedPlan.customer?.displayName || "Neue Kundenakte",
+      caseLabel: savedPlan.customer?.caseLabel || "Neue Finanzplanung",
       createdAt: existing?.createdAt || savedPlan.createdAt,
       updatedAt: now,
       versionNumber,
@@ -493,11 +493,11 @@ export class FinanceDataStore {
     plan.createdAt = null;
     plan.customer = {
       ...(plan.customer || {}),
-      displayName: customer.displayName || "Neuer fiktiver Testfall",
+      displayName: customer.displayName || "Neue Kundenakte",
       birthDate: customer.birthDate || "",
-      caseLabel: customer.caseLabel || "Fiktive Arbeitskopie"
+      caseLabel: customer.caseLabel || "Neue Finanzplanung"
     };
-    return this.saveCase(plan, { preserveVersion: true, action: "case.created", summary: "Fiktive Kundenakte angelegt" });
+    return this.saveCase(plan, { preserveVersion: true, action: "case.created", summary: "Kundenakte angelegt" });
   }
 
   async duplicateCase(caseId, customer = {}) {

@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.2.0";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.2.0";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.2.0";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.2.0";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.2.0";
-import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.2.0";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.2.0";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.2.0";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.3.0";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.3.0";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.3.0";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.3.0";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.3.0";
+import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.3.0";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.3.0";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.3.0";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -15,7 +15,7 @@ const migrationKey = "finanzplanung-prototype-indexeddb-migrated";
 const dataStore = createFinanceDataStore();
 const typeLabels = { activeIncome: "Aktive Einnahmen", passiveIncome: "Passive Einnahmen", pensionIncome: "Renten", privateExpense: "Private Ausgaben", savings: "Sparen", objectExpense: "Objektaufwand", businessExpense: "Geschäftliche Ausgaben", depreciation: "Abschreibung", taxReserve: "Steuer-Rücklage" };
 const assetLabels = { liquidity: "Liquidität", property: "Immobilie", security: "Wertpapier", crypto: "Krypto", preciousMetal: "Edelmetall", pension: "Private Rente", participation: "Beteiligung" };
-const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunftsplaner", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "FID & Szenarioansicht", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Teilen", exports: "Exporte" };
+const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunftsplaner", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "FID & Szenarien", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Datensicherung", exports: "Exporte" };
 const autoRecalculationInputs = new Set(["withdrawal-mode", "desired-monthly-budget", "protected-liquidity-reserve", "withdrawal-years", "withdrawal-interest-rate", "one-time-fresh-money", "monthly-fresh-money", "forecast-year", "forecast-include-properties", "forecast-show-blue", "forecast-show-red", "forecast-show-table", "forecast-ignore-rent-expiry", "pension-entry-age", "pension-monthly-income", "fixed-pension-income", "pension-monthly-contribution", "savings-target-rate", "savings-target-amount", "tax-rate", "monthly-depreciation", "option-show-euro", "option-show-zero", "option-show-hints", "option-show-shares", "option-font-scale", "risk-death-years", "risk-additional-death", "risk-disability-percent", "risk-disability-minimum", "risk-include-debt", "risk-offset-assets"]);
 const incomeKinds = Object.keys(typeLabels);
 const assetTypes = Object.keys(assetLabels);
@@ -500,7 +500,7 @@ function openHouseholdEntryModal(family, templateId) {
   const amountLabel = family === "income" ? "Einnahme" : "Ausgabe";
   const monthOptions = MONTH_NAMES.map((month, monthIndex) => `<option value="${monthIndex}" ${monthIndex === 11 ? "selected" : ""}>${month}</option>`).join("");
   const frequencyOptions = HOUSEHOLD_FREQUENCIES.map((entry) => `<option value="${entry.id}">${entry.label}</option>`).join("");
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="household-entry-modal" data-household-family="${family}"><section class="modal-card compact-modal household-entry-modal" role="dialog" aria-modal="true" aria-labelledby="household-entry-title"><div class="panel-heading"><div><p class="eyebrow">Schnellerfassung · ${escapeHtml(template.category)}</p><h2 id="household-entry-title">${title}</h2><p class="panel-lead">Einmal eingeben – der Betrag ist sofort im Haushalt, Cashflow und Zukunftsplaner wirksam.</p></div><button class="icon-button modal-close" data-action="household-entry-cancel" aria-label="Schließen">×</button></div><div class="household-quick-form"><label>Haushaltsposition<select id="household-quick-template">${householdTemplateOptions(family, template.id)}</select></label><label>${amountLabel}<span class="field-with-unit"><input id="household-quick-amount" type="number" min="0" step="10" value="0" inputmode="decimal" aria-describedby="household-quick-amount-help"><span>€</span></span><small id="household-quick-amount-help">Betrag je gewähltem Rhythmus</small></label><label>Rhythmus<select id="household-quick-frequency">${frequencyOptions}</select></label><div class="household-quick-period"><label>Von<select id="household-quick-start">${MONTH_NAMES.map((month, monthIndex) => `<option value="${monthIndex}">${month}</option>`).join("")}</select></label><label>Bis<select id="household-quick-end">${monthOptions}</select></label></div><label>Notiz <small>optional</small><input id="household-quick-comment" placeholder="z. B. fiktiver Haushaltswert"></label><div class="household-quick-summary" id="household-quick-summary"></div><div class="validation-message" id="household-quick-error" aria-live="polite"></div></div><div class="modal-actions"><button class="secondary" data-action="household-entry-cancel">Abbrechen</button><button data-action="household-entry-save">Sofort übernehmen</button></div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="household-entry-modal" data-household-family="${family}"><section class="modal-card compact-modal household-entry-modal" role="dialog" aria-modal="true" aria-labelledby="household-entry-title"><div class="panel-heading"><div><p class="eyebrow">Schnellerfassung · ${escapeHtml(template.category)}</p><h2 id="household-entry-title">${title}</h2><p class="panel-lead">Einmal eingeben – der Betrag ist sofort im Haushalt, Cashflow und Zukunftsplaner wirksam.</p></div><button class="icon-button modal-close" data-action="household-entry-cancel" aria-label="Schließen">×</button></div><div class="household-quick-form"><label>Haushaltsposition<select id="household-quick-template">${householdTemplateOptions(family, template.id)}</select></label><label>${amountLabel}<span class="field-with-unit"><input id="household-quick-amount" type="number" min="0" step="10" value="0" inputmode="decimal" aria-describedby="household-quick-amount-help"><span>€</span></span><small id="household-quick-amount-help">Betrag je gewähltem Rhythmus</small></label><label>Rhythmus<select id="household-quick-frequency">${frequencyOptions}</select></label><div class="household-quick-period"><label>Von<select id="household-quick-start">${MONTH_NAMES.map((month, monthIndex) => `<option value="${monthIndex}">${month}</option>`).join("")}</select></label><label>Bis<select id="household-quick-end">${monthOptions}</select></label></div><label>Notiz <small>optional</small><input id="household-quick-comment" placeholder="z. B. Besonderheit oder Zeitraum"></label><div class="household-quick-summary" id="household-quick-summary"></div><div class="validation-message" id="household-quick-error" aria-live="polite"></div></div><div class="modal-actions"><button class="secondary" data-action="household-entry-cancel">Abbrechen</button><button data-action="household-entry-save">Sofort übernehmen</button></div></section></div>`);
   updateHouseholdQuickSchedule();
   document.getElementById("household-quick-amount")?.focus();
 }
@@ -1525,9 +1525,9 @@ function phaseChartSvg(rows, mode, selectedIndex, currentAge) {
 }
 
 function renderCustomer() {
-  const displayName = currentPlan.customer.displayName || "Fiktiver Testfall";
+  const displayName = currentPlan.customer.displayName || "Neue Kundenakte";
   const nameParts = displayName.trim().split(/\s+/).filter(Boolean);
-  const initials = nameParts.slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "FT";
+  const initials = nameParts.slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "NK";
   const forecastYear = Number(String(currentPlan.forecastSettings.projectionStartDate || "").slice(0, 4) || new Date().getFullYear());
   const birthYear = Number(String(currentPlan.customer.birthDate || "").slice(0, 4));
   const age = Number.isFinite(birthYear) && birthYear > 1900 ? `${Math.max(0, forecastYear - birthYear)} Jahre` : "–";
@@ -1540,19 +1540,43 @@ function renderCustomer() {
   document.getElementById("customer-case-label").value = currentPlan.customer.caseLabel || "";
   setText("customer-avatar", initials);
   setText("customer-profile-name", displayName);
-  setText("customer-profile-case", currentPlan.customer.caseLabel || "Fiktive Arbeitskopie");
+  setText("customer-profile-case", currentPlan.customer.caseLabel || "Neue Finanzplanung");
   setText("customer-age", age);
   setText("customer-version-card", `v${currentPlan.versionNumber}`);
   setText("customer-updated-at", updatedAt);
   setText("print-customer-name", displayName);
-  setText("print-customer-case", currentPlan.customer.caseLabel || "Fiktive Arbeitskopie");
+  setText("print-customer-case", currentPlan.customer.caseLabel || "Neue Finanzplanung");
   setText("print-version", `Version ${currentPlan.versionNumber}`);
   setText("export-version-status", `v${currentPlan.versionNumber}`);
   const partnerPanel = document.getElementById("partner-panel");
   if (partnerPanel) {
     const partner = currentPlan.customer.partner;
-    partnerPanel.innerHTML = partner ? `<div class="panel-heading"><div><p class="eyebrow">Zweite Person</p><h3>Partnerdaten</h3></div><button class="danger-quiet" data-action="remove-partner">Partner entfernen</button></div><div class="form-grid"><label>Vorname<input data-partner-field="firstName" value="${escapeHtml(partner.firstName || "")}"></label><label>Nachname<input data-partner-field="lastName" value="${escapeHtml(partner.lastName || "")}"></label><label>E-Mail<input data-partner-field="email" type="email" value="${escapeHtml(partner.email || "")}" placeholder="fiktiv@example.invalid"></label><label>Geburtsdatum<input data-partner-field="birthDate" type="date" value="${escapeHtml(partner.birthDate || "")}"></label></div>` : `<div class="empty-partner"><div><strong>Keine zweite Person erfasst</strong><p>Eine fiktive Partnerperson kann für gemeinsame Planungen ergänzt werden.</p></div><button data-action="add-partner">Partner hinzufügen</button></div>`;
+    partnerPanel.innerHTML = partner ? `<div class="panel-heading"><div><p class="eyebrow">Zweite Person</p><h3>Partnerdaten</h3></div><button class="danger-quiet" data-action="remove-partner">Partner entfernen</button></div><div class="form-grid"><label>Vorname<input data-partner-field="firstName" value="${escapeHtml(partner.firstName || "")}" autocomplete="given-name"></label><label>Nachname<input data-partner-field="lastName" value="${escapeHtml(partner.lastName || "")}" autocomplete="family-name"></label><label>E-Mail<input data-partner-field="email" type="email" value="${escapeHtml(partner.email || "")}" placeholder="name@beispiel.de" autocomplete="email"></label><label>Geburtsdatum<input data-partner-field="birthDate" type="date" value="${escapeHtml(partner.birthDate || "")}"></label></div>` : `<div class="empty-partner"><div><strong>Keine zweite Person erfasst</strong><p>Für eine gemeinsame Planung kann eine weitere Person ergänzt werden.</p></div><button data-action="add-partner">Partner hinzufügen</button></div>`;
   }
+}
+
+function renderWorkflow() {
+  const hasHouseholdValues = currentPlan.incomeExpense.lines.some((line) => [...(line.monthly || []), ...(line.actualMonthly || [])].some((value) => Math.abs(Number(value || 0)) > 0.005));
+  const hasAssets = currentPlan.assets.some((asset) => Math.abs(Number(asset.currentValue || 0)) > 0.005) || currentPlan.liabilities.some((loan) => Math.abs(Number(loan.remainingBalance || 0)) > 0.005);
+  const customerNamed = Boolean(String(currentPlan.customer.displayName || "").trim()) && currentPlan.customer.displayName !== "Neue Kundenakte";
+  const steps = [
+    { id: "customer", label: "Kundendaten vervollständigen", complete: customerNamed && Boolean(currentPlan.customer.birthDate) },
+    { id: "income", label: "Haushalt erfassen", complete: hasHouseholdValues },
+    { id: "assets", label: "Vermögen und Kredite erfassen", complete: hasAssets },
+    { id: "risk", label: "Absicherung prüfen", complete: currentPlan.riskContracts.length > 0 },
+    { id: "forecast", label: "Zukunftsplanung festlegen", complete: hasHouseholdValues && hasAssets && Number(currentPlan.forecastSettings.desiredMonthlyBudget || 0) > 0 },
+    { id: "exports", label: "Planstand sichern oder exportieren", complete: versionRecords.length > 1 || exportRecords.length > 0 }
+  ];
+  const completedCount = steps.filter((step) => step.complete).length;
+  const nextStep = steps.find((step) => !step.complete);
+  setText("workflow-progress", completedCount === steps.length ? "Planung vollständig vorbereitet" : `${completedCount} von ${steps.length} Bereichen vorbereitet`);
+  setText("workflow-next", nextStep ? `Als Nächstes: ${nextStep.label}.` : "Alle Kernbereiche sind vorbereitet.");
+  steps.forEach((step) => {
+    const button = document.querySelector(`[data-workflow-step="${step.id}"]`);
+    if (!button) return;
+    button.classList.toggle("complete", step.complete);
+    button.setAttribute?.("aria-label", `${step.label}${step.complete ? " – erledigt" : ""}`);
+  });
 }
 
 function renderCustomers() {
@@ -1564,8 +1588,8 @@ function renderCustomers() {
     const result = calculatePlan(plan);
     return {
       id: record.id,
-      name: plan.customer.displayName || "Fiktiver Testfall",
-      profile: plan.customer.caseLabel || "Fiktive Arbeitskopie",
+      name: plan.customer.displayName || "Neue Kundenakte",
+      profile: plan.customer.caseLabel || "Neue Finanzplanung",
       income: Number(result.cashflow.monthly[0]?.grossIncome || 0),
       netWorth: Number(result.balance.netWorth || 0),
       cashflow: Number(result.cashflow.averageCashflow || 0),
@@ -1573,6 +1597,7 @@ function renderCustomers() {
       notes: plan.notes.length,
       alarms: plan.notes.filter((note) => note.priority === "alarm").length,
       createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
       updated: record.updatedAt ? new Date(record.updatedAt).getTime() : 0,
       archived: record.archived === true,
       active: record.id === currentPlan.caseVersionId
@@ -1583,7 +1608,7 @@ function renderCustomers() {
     return matchesFilter && (!search || haystack.includes(search));
   });
   rows.sort((first, second) => customerDirectorySort === "name" ? first.name.localeCompare(second.name) : customerDirectorySort === "netWorth" ? second.netWorth - first.netWorth : customerDirectorySort === "cashflow" ? second.cashflow - first.cashflow : second.updated - first.updated);
-  body.innerHTML = rows.map((entry) => `<tr class="${entry.active ? "active-record" : ""} ${entry.archived ? "archived-record" : ""}"><td><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.profile)}</small></td><td>${entry.archived ? "Archiviert" : entry.active ? "Geöffnet" : "Fiktiver Testfall"}</td><td>${formatEuro(entry.income)}</td><td>${formatEuro(entry.netWorth)}</td><td>${formatEuro(entry.cashflow)}</td><td>${entry.assets}</td><td>${entry.notes}</td><td>${entry.alarms}</td><td>${escapeHtml(formatDateTime(entry.createdAt, "–"))}</td><td><div class="row-actions"><button data-open-case="${escapeHtml(entry.id)}">Öffnen</button><button class="secondary" data-duplicate-case="${escapeHtml(entry.id)}">Kopieren</button><button class="secondary" data-archive-case="${escapeHtml(entry.id)}">${entry.archived ? "Aktivieren" : "Archivieren"}</button></div></td></tr>`).join("") || "<tr><td colspan=\"10\">Keine passenden fiktiven Kunden gefunden.</td></tr>";
+  body.innerHTML = rows.map((entry) => `<tr class="${entry.active ? "active-record" : ""} ${entry.archived ? "archived-record" : ""}"><td><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.profile)}</small></td><td><span class="customer-status ${entry.archived ? "archived" : entry.active ? "open" : "ready"}">${entry.archived ? "Archiviert" : entry.active ? "Geöffnet" : "Bereit"}</span></td><td>${formatEuro(entry.netWorth)}</td><td class="${entry.cashflow < 0 ? "negative-value" : entry.cashflow > 0 ? "positive-value" : ""}">${formatEuro(entry.cashflow)}</td><td>${escapeHtml(formatDateTime(entry.updatedAt || entry.createdAt, "–"))}</td><td><div class="row-actions"><button data-open-case="${escapeHtml(entry.id)}">Öffnen</button><button class="secondary" data-duplicate-case="${escapeHtml(entry.id)}">Kopieren</button><button class="secondary" data-archive-case="${escapeHtml(entry.id)}">${entry.archived ? "Aktivieren" : "Archivieren"}</button></div></td></tr>`).join("") || "<tr><td colspan=\"6\" class=\"empty-table-cell\">Keine passenden Kundenakten gefunden.</td></tr>";
   document.querySelectorAll("[data-customer-filter]").forEach((button) => button.classList.toggle("active", button.dataset.customerFilter === customerDirectoryFilter));
   setText("customer-count", String(caseRecords.filter((record) => !record.archived).length));
 }
@@ -1919,25 +1944,25 @@ function renderScenarios() {
 function renderExportHistory() {
   const body = document.getElementById("export-history-body");
   if (!body) return;
-  body.innerHTML = exportRecords.map((record) => `<tr><td>${escapeHtml(formatDateTime(record.createdAt))}</td><td><strong>${escapeHtml(record.filename)}</strong><small>${escapeHtml(record.type.toUpperCase())}</small></td><td>v${record.versionNumber || "–"}</td><td>${numberFormat.format(Number(record.size || 0) / 1024)} KB</td><td><div class="row-actions"><button class="secondary" data-download-export="${escapeHtml(record.id)}" ${record.content ? "" : "disabled"}>Erneut laden</button><button class="danger-quiet" data-delete-export="${escapeHtml(record.id)}">Löschen</button></div></td></tr>`).join("") || "<tr><td colspan=\"5\">Noch keine Exporte für diese fiktive Akte.</td></tr>";
+  body.innerHTML = exportRecords.map((record) => `<tr><td>${escapeHtml(formatDateTime(record.createdAt))}</td><td><strong>${escapeHtml(record.filename)}</strong><small>${escapeHtml(record.type.toUpperCase())}</small></td><td>v${record.versionNumber || "–"}</td><td>${numberFormat.format(Number(record.size || 0) / 1024)} KB</td><td><div class="row-actions"><button class="secondary" data-download-export="${escapeHtml(record.id)}" ${record.content ? "" : "disabled"}>Erneut laden</button><button class="danger-quiet" data-delete-export="${escapeHtml(record.id)}">Löschen</button></div></td></tr>`).join("") || "<tr><td colspan=\"5\">Für diese Kundenakte wurden noch keine Exporte erstellt.</td></tr>";
   setText("export-history-count", String(exportRecords.length));
 }
 
 function openNewCustomerDialog(sourceRecord = null) {
   closeModal("customer-editor-modal");
-  const suggestedName = sourceRecord ? `${sourceRecord.displayName} – Kopie` : `Neue Kundenakte ${caseRecords.length + 1}`;
+  const suggestedName = sourceRecord ? `${sourceRecord.displayName} – Kopie` : "";
   const suggestedLabel = sourceRecord ? `${sourceRecord.caseLabel} – Kopie` : "Neue Finanzplanung";
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="customer-editor-modal"><section class="modal-card" role="dialog" aria-modal="true"><div class="panel-heading"><div><p class="eyebrow">Lokale Kundenakte</p><h2>${sourceRecord ? "Fall kopieren" : "Leere Akte anlegen"}</h2><p class="panel-lead">Diese interne Testversion darf ausschließlich erfundene Personen und Werte enthalten.</p></div><button class="icon-button modal-close" data-action="customer-editor-cancel" aria-label="Schließen">×</button></div><div class="form-grid"><label>Fiktiver Name<input id="new-customer-name" value="${escapeHtml(suggestedName)}"></label><label>Geburtsdatum<input id="new-customer-birth-date" type="date" value="${escapeHtml(sourceRecord?.plan?.customer?.birthDate || "")}"></label><label>Fallbezeichnung<input id="new-customer-label" value="${escapeHtml(suggestedLabel)}"></label></div><label class="modal-option"><input id="new-customer-fictional" type="checkbox"> Ich bestätige, dass Name und Daten vollständig fiktiv sind.</label><input id="new-customer-source" type="hidden" value="${escapeHtml(sourceRecord?.id || "")}"><div class="modal-actions"><button class="secondary" data-action="customer-editor-cancel">Abbrechen</button><button data-action="customer-editor-save">Akte anlegen</button></div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="customer-editor-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="customer-editor-title"><div class="panel-heading"><div><p class="eyebrow">Kundenakte</p><h2 id="customer-editor-title">${sourceRecord ? "Kundenakte kopieren" : "Neue Kundenakte"}</h2><p class="panel-lead">Die wichtigsten Angaben genügen für den Start. Alles Weitere wird anschließend Schritt für Schritt ergänzt.</p></div><button class="icon-button modal-close" data-action="customer-editor-cancel" aria-label="Schließen">×</button></div><div class="form-grid"><label>Kundenname<input id="new-customer-name" value="${escapeHtml(suggestedName)}" placeholder="Vor- und Nachname" autocomplete="name"></label><label>Geburtsdatum<input id="new-customer-birth-date" type="date" value="${escapeHtml(sourceRecord?.plan?.customer?.birthDate || "")}"></label><label>Fallbezeichnung<input id="new-customer-label" value="${escapeHtml(suggestedLabel)}" placeholder="z. B. Ruhestandsplanung"></label></div><div id="new-customer-error" class="validation-message" aria-live="polite"></div><input id="new-customer-source" type="hidden" value="${escapeHtml(sourceRecord?.id || "")}"><div class="modal-actions"><button class="secondary" data-action="customer-editor-cancel">Abbrechen</button><button data-action="customer-editor-save">${sourceRecord ? "Kopie anlegen" : "Kundenakte anlegen"}</button></div></section></div>`);
 }
 
 async function saveCustomerDialog() {
-  if (!document.getElementById("new-customer-fictional")?.checked) {
-    statusMessage = "Bitte bestätige zuerst die ausschließliche Verwendung fiktiver Daten";
-    setText("status", statusMessage);
+  const displayName = document.getElementById("new-customer-name").value.trim();
+  if (!displayName) {
+    document.getElementById("new-customer-error").textContent = "Bitte einen Kundennamen eingeben.";
     return;
   }
   const customer = {
-    displayName: document.getElementById("new-customer-name").value.trim() || "Neue Kundenakte",
+    displayName,
     birthDate: document.getElementById("new-customer-birth-date").value,
     caseLabel: document.getElementById("new-customer-label").value.trim() || "Neue Finanzplanung"
   };
@@ -1979,7 +2004,7 @@ function openRestoreVersionDialog(versionId) {
 
 function openResetDialog() {
   closeModal("reset-case-modal");
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="reset-case-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Fiktiver Teststand</p><h2>Arbeitskopie zurücksetzen?</h2><p>Die gespeicherten Versionen bleiben erhalten. Erst ein erneutes Speichern erzeugt einen neuen dauerhaften Planstand.</p><div class="modal-actions"><button class="secondary" data-action="reset-cancel">Abbrechen</button><button class="danger" data-action="reset-confirm">Arbeitskopie zurücksetzen</button></div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="reset-case-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Aktueller Entwurf</p><h2>Ungespeicherte Änderungen verwerfen?</h2><p>Die Kundendaten bleiben erhalten. Inhaltliche Änderungen seit dem letzten gespeicherten Planstand werden entfernt.</p><div class="modal-actions"><button class="secondary" data-action="reset-cancel">Abbrechen</button><button class="danger" data-action="reset-confirm">Änderungen verwerfen</button></div></section></div>`);
 }
 
 function openAssetDetails(assetId) {
@@ -2114,13 +2139,13 @@ function confirmDeleteEntry(kind, id) {
 
 function openDeleteCurrentCaseDialog() {
   closeModal("case-delete-modal");
-  const name = currentPlan.customer.displayName || "Fiktiver Testfall";
+  const name = currentPlan.customer.displayName || "Neue Kundenakte";
   const isLastCase = caseRecords.length <= 1;
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="case-delete-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Endgültiges lokales Löschen</p><h2>${escapeHtml(name)} löschen?</h2><p>Diese Aktion entfernt die Akte einschließlich aller lokalen Versionen, Szenarien, Exporte und Protokolle. Externe OneDrive-/SharePoint-Pakete werden nicht verändert.</p>${isLastCase ? `<div class="notice"><strong>Nicht möglich:</strong> Die letzte lokale Testakte kann nicht gelöscht werden. Lege zuerst einen weiteren fiktiven Fall an.</div>` : `<label>Zur Bestätigung den Namen exakt eingeben<input id="case-delete-confirmation" autocomplete="off" placeholder="${escapeHtml(name)}"></label><div id="case-delete-error" class="validation-message"></div>`}<div class="modal-actions"><button class="secondary" data-action="case-delete-cancel">Abbrechen</button>${isLastCase ? "" : `<button class="danger" data-action="case-delete-confirm">Endgültig löschen</button>`}</div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="case-delete-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Endgültiges lokales Löschen</p><h2>${escapeHtml(name)} löschen?</h2><p>Diese Aktion entfernt die Akte einschließlich aller lokalen Versionen, Szenarien, Exporte und Protokolle. Externe OneDrive-/SharePoint-Pakete werden nicht verändert.</p>${isLastCase ? `<div class="notice"><strong>Nicht möglich:</strong> Die letzte lokale Kundenakte kann nicht gelöscht werden. Lege zuerst eine weitere Kundenakte an.</div>` : `<label>Zur Bestätigung den Namen exakt eingeben<input id="case-delete-confirmation" autocomplete="off" placeholder="${escapeHtml(name)}"></label><div id="case-delete-error" class="validation-message"></div>`}<div class="modal-actions"><button class="secondary" data-action="case-delete-cancel">Abbrechen</button>${isLastCase ? "" : `<button class="danger" data-action="case-delete-confirm">Endgültig löschen</button>`}</div></section></div>`);
 }
 
 async function deleteCurrentCase() {
-  const expectedName = currentPlan.customer.displayName || "Fiktiver Testfall";
+  const expectedName = currentPlan.customer.displayName || "Neue Kundenakte";
   const confirmation = document.getElementById("case-delete-confirmation")?.value.trim();
   if (confirmation !== expectedName) {
     const error = document.getElementById("case-delete-error");
@@ -2133,7 +2158,7 @@ async function deleteCurrentCase() {
   caseRecords = await dataStore.listCases({ includeArchived: true });
   const nextCase = caseRecords.find((record) => !record.archived) || caseRecords[0];
   await openCase(nextCase.id, "customers");
-  statusMessage = "Fiktive Kundenakte endgültig aus der lokalen Datenbank gelöscht";
+  statusMessage = "Kundenakte endgültig aus der lokalen Datenbank gelöscht";
   renderAll();
   scheduleOneDriveSync();
 }
@@ -2143,7 +2168,7 @@ async function archiveCurrentCase() {
   if (!record) return;
   await dataStore.archiveCase(record.id, !record.archived);
   await refreshRepositoryState();
-  statusMessage = record.archived ? "Fiktive Kundenakte reaktiviert" : "Fiktive Kundenakte archiviert";
+  statusMessage = record.archived ? "Kundenakte reaktiviert" : "Kundenakte archiviert";
   renderAll();
   scheduleOneDriveSync();
 }
@@ -2152,7 +2177,7 @@ function openRemovePartnerDialog() {
   closeModal("partner-delete-modal");
   const partner = currentPlan.customer.partner;
   if (!partner) return;
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="partner-delete-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Zweite Person</p><h2>Partnerdaten entfernen?</h2><p>${escapeHtml(`${partner.firstName || "Fiktive"} ${partner.lastName || "Partnerperson"}`.trim())} wird nur aus dem aktuellen Entwurf entfernt. Gespeicherte Versionen bleiben erhalten.</p><div class="modal-actions"><button class="secondary" data-action="partner-delete-cancel">Abbrechen</button><button class="danger" data-action="partner-delete-confirm">Partner entfernen</button></div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="partner-delete-modal"><section class="modal-card compact-modal" role="dialog" aria-modal="true"><p class="eyebrow">Zweite Person</p><h2>Partnerdaten entfernen?</h2><p>${escapeHtml(`${partner.firstName || "Weitere"} ${partner.lastName || "Person"}`.trim())} wird nur aus dem aktuellen Entwurf entfernt. Gespeicherte Versionen bleiben erhalten.</p><div class="modal-actions"><button class="secondary" data-action="partner-delete-cancel">Abbrechen</button><button class="danger" data-action="partner-delete-confirm">Partner entfernen</button></div></section></div>`);
 }
 
 function openScenarioDialog(scenario = null) {
@@ -2246,7 +2271,7 @@ async function importWorkspaceFile(file) {
   const payload = JSON.parse(await file.text());
   const result = await dataStore.importWorkspace(payload);
   caseRecords = await dataStore.listCases({ includeArchived: true });
-  statusMessage = `${result.importedCases} fiktive Akten eingelesen${result.conflicts.length ? ` · ${result.conflicts.length} Konflikt(e) nicht überschrieben` : ""}`;
+  statusMessage = `${result.importedCases} Kundenakten eingelesen${result.conflicts.length ? ` · ${result.conflicts.length} Konflikt(e) nicht überschrieben` : ""}`;
   if (result.conflicts.length) showSyncNotice(`<strong>Importkonflikt:</strong> ${result.conflicts.map((conflict) => escapeHtml(conflict.displayName || conflict.caseId)).join(", ")} wurde nicht überschrieben.`, "conflict");
   renderCustomers();
   setText("status", statusMessage);
@@ -2596,9 +2621,9 @@ async function inspectRemoteCase(caseId = currentPlan.caseVersionId) {
     openRemoteComparison(remote);
     return;
   }
-  const saved = await dataStore.saveCase(remote.plan, { expectedContentHash: null, preserveVersion: true, action: "sync.case.imported", summary: "Externe fiktive Akte eingelesen" });
+  const saved = await dataStore.saveCase(remote.plan, { expectedContentHash: null, preserveVersion: true, action: "sync.case.imported", summary: "Externe Kundenakte eingelesen" });
   await openCase(saved.plan.caseVersionId, "customer");
-  statusMessage = "Externe fiktive Akte lokal eingelesen";
+  statusMessage = "Externe Kundenakte lokal eingelesen";
   renderAll();
 }
 
@@ -2633,7 +2658,7 @@ function toggleMenuDrawer() {
   drawer.className = "menu-drawer-backdrop";
   const panel = document.createElement("aside");
   panel.className = "menu-drawer-panel";
-  panel.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">Navigation</p><h2>Menü</h2><p class="panel-lead">${escapeHtml(currentPlan.customer.displayName)} · ${escapeHtml(currentPlan.customer.caseLabel || "Fiktive Arbeitskopie")}</p></div><button class="icon-button" data-action="toggle-menu" aria-label="Schließen">×</button></div><div class="menu-drawer-status"><strong>Lokale Akte</strong><span>Version ${currentPlan.versionNumber} · ${currentPlan.updatedAt ? "gespeichert" : "Entwurf"}</span></div>`;
+  panel.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">Navigation</p><h2>Bereiche</h2><p class="panel-lead">${escapeHtml(currentPlan.customer.displayName)} · ${escapeHtml(currentPlan.customer.caseLabel || "Neue Finanzplanung")}</p></div><button class="icon-button" data-action="toggle-menu" aria-label="Schließen">×</button></div><div class="menu-drawer-status"><strong>Aktuelle Kundenakte</strong><span>Version ${currentPlan.versionNumber} · ${currentPlan.updatedAt ? "gespeichert" : "Entwurf"}</span></div>`;
   const navigation = document.querySelector("nav[aria-label='Module']")?.cloneNode(true);
   if (navigation) { navigation.classList.add("drawer-navigation"); panel.appendChild(navigation); }
   drawer.appendChild(panel);
@@ -2642,7 +2667,7 @@ function toggleMenuDrawer() {
 
 function ensureMenuButton() {
   const actionBar = document.querySelector(".global-action-bar");
-  if (actionBar && !actionBar.querySelector("[data-action='toggle-menu']")) actionBar.insertAdjacentHTML("afterbegin", "<button class='secondary' data-action='toggle-menu'>Menü öffnen</button>");
+  if (actionBar && !actionBar.querySelector("[data-action='toggle-menu']")) actionBar.insertAdjacentHTML("afterbegin", "<button class='secondary workspace-menu-button' data-action='toggle-menu' aria-label='Navigation öffnen'><span aria-hidden='true'>☰</span><strong>Menü</strong></button>");
 }
 
 function ensureInfoButtons() {
@@ -2701,6 +2726,7 @@ function renderAll() {
   renderSimulation();
   renderFutureDistribution();
   renderCustomer();
+  renderWorkflow();
   renderCustomers();
   renderNotes();
   renderVersioning();
@@ -3007,7 +3033,7 @@ function renderPrintReport(snapshotHash) {
   const forecast = currentResult.forecast;
   const solution = forecast.solution || {};
   const monthlySolution = solution.additionalMonthlyNeeded == null ? "Nicht berechenbar" : formatEuro(solution.additionalMonthlyNeeded, true);
-  report.innerHTML = `<header class="print-report-header"><div><p class="eyebrow">3D - Finanzplaner · Kundenbericht</p><h1>${escapeHtml(currentPlan.customer.displayName || "Fiktiver Testfall")}</h1><p>${escapeHtml(currentPlan.customer.caseLabel || currentPlan.caseVersionId)}</p></div><div><strong>${isDraft ? "Ungesicherter Ergebnissnapshot" : `Gespeicherte Version ${currentPlan.versionNumber}`}</strong><small>${escapeHtml(new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" }).format(new Date()))}</small><small>SHA-256 ${escapeHtml(String(snapshotHash || "").slice(0, 16))}…</small></div></header><section class="print-report-grid"><div class="print-report-card"><span>Bruttovermögen</span><strong>${formatEuro(currentResult.balance.grossAssets)}</strong><small>Bewertungsstand der Akte</small></div><div class="print-report-card"><span>Verbindlichkeiten</span><strong>${formatEuro(currentResult.balance.liabilities)}</strong><small>Restschulden</small></div><div class="print-report-card"><span>Nettovermögen</span><strong>${formatEuro(currentResult.balance.netWorth)}</strong><small>Vermögen abzüglich Schulden</small></div><div class="print-report-card"><span>Monatlicher Cashflow</span><strong>${formatEuro(currentResult.cashflow.averageCashflow, true)}</strong><small>Durchschnitt des Planjahres</small></div><div class="print-report-card"><span>Kapital nach Reserve</span><strong>${formatEuro(forecast.goalCapitalAtFreedom)}</strong><small>am Beginn der finanziellen Freiheit</small></div><div class="print-report-card"><span>Wunschbudget</span><strong>${formatEuro(forecast.desiredMonthlyBudget, true)}</strong><small>Gesamtbudget pro Monat</small></div></section><section class="print-report-section"><h2>Haushalts-Cashflow</h2><table><thead><tr><th>Position</th><th>Jahr</th><th>Monat Ø</th></tr></thead><tbody>${cashflowRows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${formatEuro(value, true)}</td><td>${formatEuro(value / 12, true)}</td></tr>`).join("")}</tbody></table></section><section class="print-report-section"><h2>Zukunftsplanung</h2><div class="print-report-grid"><div class="print-report-card"><span>Status</span><strong>${escapeHtml(statusLabels[forecast.goalStatus] || "Planungsstatus offen")}</strong><small>Simulation bis Monat ${forecast.phaseMonths}</small></div><div class="print-report-card"><span>Nachhaltig finanzierbar</span><strong>${formatEuro(forecast.sustainableMonthlyBudget, true)}</strong><small>Ziellücke ${formatEuro(forecast.incomeGapAtFreedom, true)}</small></div><div class="print-report-card"><span>Zielkapital</span><strong>${formatEuro(forecast.requiredCapitalForGoal)}</strong><small>Deckung ${formatPercent(forecast.goalCoverage)}</small></div><div class="print-report-card"><span>Zusätzlich einmalig</span><strong>${formatEuro(solution.additionalOneTimeNeededNow || 0)}</strong><small>heute anzulegen</small></div><div class="print-report-card"><span>Zusätzlich monatlich</span><strong>${monthlySolution}</strong><small>bis zum Freiheitsbeginn</small></div><div class="print-report-card"><span>Noch frei im Haushalt</span><strong>${formatEuro(solution.freeMonthlyCashflow || 0, true)}</strong><small>für einen möglichen Lückenschluss</small></div></div></section><section class="print-report-section"><h2>Absicherung</h2><table><tbody><tr><td>Todesfallabsicherung</td><td>${formatEuro(currentResult.risk.deathCoverage)}</td><td>Bedarfslücke ${formatEuro(currentResult.risk.deathGap)}</td></tr><tr><td>Berufsunfähigkeitsleistung</td><td>${formatEuro(currentResult.risk.disabilityCoverage)}</td><td>Bedarfslücke ${formatEuro(currentResult.risk.disabilityGap)}</td></tr><tr><td>Versicherungsbeiträge im Planjahr</td><td>${formatEuro(currentResult.risk.annualPremiums)}</td><td>${currentResult.risk.activeContractCount} am Stichtag aktive Verträge</td></tr></tbody></table></section><p class="print-report-disclaimer"><strong>Planungshinweis:</strong> Dieser Bericht enthält ausschließlich die aktuell geöffnete Akte und bewusst freigegebene Ergebnisfelder. Steuerreserve, Renditen und Projektionen sind Planungsannahmen, keine Steuer-, Rechts- oder Produktberatung. Die Entwicklungsfassung ist weiterhin ausschließlich für fiktive Daten vorgesehen.</p>`;
+  report.innerHTML = `<header class="print-report-header"><div><p class="eyebrow">3D - Finanzplaner · Kundenbericht</p><h1>${escapeHtml(currentPlan.customer.displayName || "Neue Kundenakte")}</h1><p>${escapeHtml(currentPlan.customer.caseLabel || currentPlan.caseVersionId)}</p></div><div><strong>${isDraft ? "Ungesicherter Ergebnissnapshot" : `Gespeicherte Version ${currentPlan.versionNumber}`}</strong><small>${escapeHtml(new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" }).format(new Date()))}</small><small>SHA-256 ${escapeHtml(String(snapshotHash || "").slice(0, 16))}…</small></div></header><section class="print-report-grid"><div class="print-report-card"><span>Bruttovermögen</span><strong>${formatEuro(currentResult.balance.grossAssets)}</strong><small>Bewertungsstand der Akte</small></div><div class="print-report-card"><span>Verbindlichkeiten</span><strong>${formatEuro(currentResult.balance.liabilities)}</strong><small>Restschulden</small></div><div class="print-report-card"><span>Nettovermögen</span><strong>${formatEuro(currentResult.balance.netWorth)}</strong><small>Vermögen abzüglich Schulden</small></div><div class="print-report-card"><span>Monatlicher Cashflow</span><strong>${formatEuro(currentResult.cashflow.averageCashflow, true)}</strong><small>Durchschnitt des Planjahres</small></div><div class="print-report-card"><span>Kapital nach Reserve</span><strong>${formatEuro(forecast.goalCapitalAtFreedom)}</strong><small>am Beginn der finanziellen Freiheit</small></div><div class="print-report-card"><span>Wunschbudget</span><strong>${formatEuro(forecast.desiredMonthlyBudget, true)}</strong><small>Gesamtbudget pro Monat</small></div></section><section class="print-report-section"><h2>Haushalts-Cashflow</h2><table><thead><tr><th>Position</th><th>Jahr</th><th>Monat Ø</th></tr></thead><tbody>${cashflowRows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${formatEuro(value, true)}</td><td>${formatEuro(value / 12, true)}</td></tr>`).join("")}</tbody></table></section><section class="print-report-section"><h2>Zukunftsplanung</h2><div class="print-report-grid"><div class="print-report-card"><span>Status</span><strong>${escapeHtml(statusLabels[forecast.goalStatus] || "Planungsstatus offen")}</strong><small>Simulation bis Monat ${forecast.phaseMonths}</small></div><div class="print-report-card"><span>Nachhaltig finanzierbar</span><strong>${formatEuro(forecast.sustainableMonthlyBudget, true)}</strong><small>Ziellücke ${formatEuro(forecast.incomeGapAtFreedom, true)}</small></div><div class="print-report-card"><span>Zielkapital</span><strong>${formatEuro(forecast.requiredCapitalForGoal)}</strong><small>Deckung ${formatPercent(forecast.goalCoverage)}</small></div><div class="print-report-card"><span>Zusätzlich einmalig</span><strong>${formatEuro(solution.additionalOneTimeNeededNow || 0)}</strong><small>heute anzulegen</small></div><div class="print-report-card"><span>Zusätzlich monatlich</span><strong>${monthlySolution}</strong><small>bis zum Freiheitsbeginn</small></div><div class="print-report-card"><span>Noch frei im Haushalt</span><strong>${formatEuro(solution.freeMonthlyCashflow || 0, true)}</strong><small>für einen möglichen Lückenschluss</small></div></div></section><section class="print-report-section"><h2>Absicherung</h2><table><tbody><tr><td>Todesfallabsicherung</td><td>${formatEuro(currentResult.risk.deathCoverage)}</td><td>Bedarfslücke ${formatEuro(currentResult.risk.deathGap)}</td></tr><tr><td>Berufsunfähigkeitsleistung</td><td>${formatEuro(currentResult.risk.disabilityCoverage)}</td><td>Bedarfslücke ${formatEuro(currentResult.risk.disabilityGap)}</td></tr><tr><td>Versicherungsbeiträge im Planjahr</td><td>${formatEuro(currentResult.risk.annualPremiums)}</td><td>${currentResult.risk.activeContractCount} am Stichtag aktive Verträge</td></tr></tbody></table></section><p class="print-report-disclaimer"><strong>Planungshinweis:</strong> Dieser Bericht enthält ausschließlich die aktuell geöffnete Akte und bewusst freigegebene Ergebnisfelder. Steuerreserve, Renditen und Projektionen sind Planungsannahmen, keine Steuer-, Rechts- oder Produktberatung.</p>`;
   document.body.appendChild(report);
   return report;
 }
@@ -3325,7 +3351,7 @@ function bindEvents() {
       const record = caseRecords.find((entry) => entry.id === archiveCaseButton.dataset.archiveCase);
       if (record) await dataStore.archiveCase(record.id, !record.archived);
       await refreshRepositoryState();
-      statusMessage = record?.archived ? "Fiktive Kundenakte reaktiviert" : "Fiktive Kundenakte archiviert";
+      statusMessage = record?.archived ? "Kundenakte reaktiviert" : "Kundenakte archiviert";
       renderAll();
       return;
     }
@@ -3422,7 +3448,7 @@ function bindEvents() {
     if (action === "delete-current-case") { openDeleteCurrentCaseDialog(); return; }
     if (action === "case-delete-cancel") { closeModal("case-delete-modal"); return; }
     if (action === "case-delete-confirm") { await deleteCurrentCase(); return; }
-    if (action === "add-partner") { rememberHistory(); currentPlan.customer.partner = { firstName: "Fiktiv", lastName: "Partner", email: "", birthDate: "" }; statusMessage = "Fiktive Partnerperson ergänzt"; renderAll(); return; }
+    if (action === "add-partner") { rememberHistory(); currentPlan.customer.partner = { firstName: "", lastName: "", email: "", birthDate: "" }; statusMessage = "Zweite Person ergänzt"; renderAll(); return; }
     if (action === "remove-partner") { openRemovePartnerDialog(); return; }
     if (action === "partner-delete-cancel") { closeModal("partner-delete-modal"); return; }
     if (action === "partner-delete-confirm") { rememberHistory(); currentPlan.customer.partner = null; closeModal("partner-delete-modal"); statusMessage = "Partnerdaten aus aktuellem Entwurf entfernt"; renderAll(); return; }
@@ -3445,7 +3471,7 @@ function bindEvents() {
       historyStack = [];
       redoStack = [];
       closeModal("reset-case-modal");
-      statusMessage = "Fiktive Arbeitskopie zurückgesetzt · noch nicht als Version gespeichert";
+      statusMessage = "Ungespeicherte Änderungen verworfen";
       renderAll();
       return;
     }
@@ -3554,9 +3580,9 @@ function bindEvents() {
       if (!verification.valid) throw new Error((verification.errors || ["Prüfsumme des Datenpakets stimmt nicht"]).join("; "));
       const imported = normalizePlan(assertImportablePlan(verification.plan));
       assertImportablePlan(imported);
-      const saved = await dataStore.createCase(imported, { ...imported.customer, displayName: `${imported.customer.displayName || "Fiktiver Testfall"} – Import` });
+      const saved = await dataStore.createCase(imported, { ...imported.customer, displayName: `${imported.customer.displayName || "Neue Kundenakte"} – Import` });
       await openCase(saved.plan.caseVersionId, "customer");
-      statusMessage = "Datenpaket als neue lokale Testakte importiert";
+      statusMessage = "Datenpaket als neue lokale Kundenakte importiert";
       renderAll();
     } catch (error) {
       statusMessage = `Import fehlgeschlagen: ${error.message}`;
