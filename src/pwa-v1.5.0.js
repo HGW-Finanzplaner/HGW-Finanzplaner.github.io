@@ -10,7 +10,7 @@ if (serviceWorkerSupported && window.isSecureContext) {
 
   window.addEventListener("load", async () => {
     try {
-      const registration = await navigator.serviceWorker.register("./service-worker.js?v=1.5.0", {
+      const registration = await navigator.serviceWorker.register("./service-worker-v1.5.0.js", {
         scope: "./",
         updateViaCache: "none"
       });

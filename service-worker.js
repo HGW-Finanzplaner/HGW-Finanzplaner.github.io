@@ -59,11 +59,13 @@ async function navigationResponse(request) {
 
 async function staticResponse(request) {
   const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request, { ignoreSearch: true });
-  if (cached) return cached;
-  const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
-  return response;
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch {
+    return cache.match(request, { ignoreSearch: true });
+  }
 }
 
 self.addEventListener("fetch", (event) => {
