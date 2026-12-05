@@ -22,6 +22,7 @@ const APP_SHELL = [
   "./src/household-categories.js",
   "./src/pwa.js",
   "./src/pwa-v1.5.0.js",
+  "./src/pwa-v1.5.0-r2.js",
   "./vendor/msal-browser.min.js"
 ];
 
