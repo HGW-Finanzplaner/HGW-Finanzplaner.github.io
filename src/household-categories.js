@@ -1,5 +1,13 @@
 const incomeKinds = new Set(["activeIncome", "passiveIncome", "pensionIncome"]);
 
+export const FFG_GROUPS = [
+  { id: "income", label: "Einnahmen", subtitle: "Alle monatlichen Geldzuflüsse", targetPercent: null, color: "#315e8d" },
+  { id: "protection", label: "Absicherung", subtitle: "Versicherungen & Vorsorge", targetPercent: 10, color: "#c28a2c" },
+  { id: "fixed", label: "Fixe Ausgaben", subtitle: "Wohnen, Verträge & feste Raten", targetPercent: 30, color: "#b3262d" },
+  { id: "living", label: "Leben & Konsum", subtitle: "Alltag, Mobilität, Familie & Freizeit", targetPercent: 30, color: "#d8b63f" },
+  { id: "savings", label: "Sparen", subtitle: "Kurz-, mittel- & langfristiger Aufbau", targetPercent: 30, color: "#667f5c" }
+];
+
 export const SAVINGS_HORIZONS = [
   { id: "short", label: "Kurzfristig", section: "Sparen Kurzfristig", icon: "K", description: "Liquidität, Notgroschen und Ziele bis etwa drei Jahre" },
   { id: "medium", label: "Mittelfristig", section: "Sparen Mittelfristig", icon: "M", description: "Wertpapiere, Sachwerte, Bausparen und mittlere Ziele" },
@@ -7,19 +15,20 @@ export const SAVINGS_HORIZONS = [
 ];
 
 export const HOUSEHOLD_STARTER_AREAS = [
-  { id: "income-work", family: "income", label: "Arbeit & Beruf", icon: "€", templateId: "income-salary", templateIds: ["income-salary", "income-partner-salary", "income-side-job", "income-bonus", "income-self-employed", "income-business"] },
-  { id: "income-family", family: "income", label: "Staat & Familie", icon: "+", templateId: "income-child-benefit", templateIds: ["income-child-benefit", "income-parental-benefit", "income-sick-benefit", "income-maintenance"] },
-  { id: "income-capital", family: "income", label: "Kapital & Vermietung", icon: "↗", templateId: "income-rent", templateIds: ["income-rent", "income-interest", "income-dividends", "income-participation"] },
-  { id: "income-pension", family: "income", label: "Rente & Pension", icon: "◷", templateId: "income-statutory-pension", templateIds: ["income-statutory-pension", "income-company-pension", "income-private-pension"] },
-  { id: "income-other", family: "income", label: "Weitere Einnahmen", icon: "+", templateId: "income-other", templateIds: ["income-other"] },
-  { id: "expense-housing", family: "expense", label: "Wohnen", icon: "⌂", templateId: "expense-rent", templateIds: ["expense-rent", "expense-housing-costs", "expense-electricity", "expense-heating", "expense-water", "expense-property-tax", "expense-home-maintenance"] },
-  { id: "expense-living", family: "expense", label: "Lebenshaltung", icon: "●", templateId: "expense-groceries", templateIds: ["expense-groceries", "expense-drugstore", "expense-clothing", "expense-furniture", "expense-pets"] },
-  { id: "expense-mobility", family: "expense", label: "Mobilität", icon: "→", templateId: "expense-fuel", templateIds: ["expense-car-financing", "expense-fuel", "expense-car-tax", "expense-car-maintenance", "expense-public-transport", "expense-mobility-other"] },
-  { id: "expense-insurance", family: "expense", label: "Versicherung & Gesundheit", icon: "✓", templateId: "expense-liability-insurance", templateIds: ["expense-health-insurance", "expense-liability-insurance", "expense-household-insurance", "expense-legal-insurance", "expense-disability-insurance", "expense-other-insurance", "expense-car-insurance", "expense-medical", "expense-fitness"] },
-  { id: "expense-family", family: "expense", label: "Familie & Bildung", icon: "♥", templateId: "expense-childcare", templateIds: ["expense-childcare", "expense-education", "expense-maintenance", "expense-children"] },
-  { id: "expense-leisure", family: "expense", label: "Kommunikation & Freizeit", icon: "★", templateId: "expense-mobile", templateIds: ["expense-mobile", "expense-internet", "expense-broadcasting", "expense-subscriptions", "expense-restaurants", "expense-leisure", "expense-travel", "expense-gifts"] },
-  { id: "expense-savings", family: "expense", label: "Sparen & Finanzen", icon: "◇", templateId: "savings-securities", templateIds: ["expense-loan", "expense-bank-fees", "expense-tax-payment", "expense-savings-plan", "expense-emergency-fund", "savings-liquidity", "savings-securities", "savings-precious-metals", "savings-building-society", "savings-crypto", "savings-pension"] },
-  { id: "expense-other", family: "expense", label: "Weitere Ausgaben", icon: "…", templateId: "expense-other", templateIds: ["expense-rental-property", "expense-rental-maintenance", "expense-rental-house-money", "expense-business-office", "expense-business-car", "expense-business-marketing", "expense-business-training", "expense-business-fees", "expense-business-other", "expense-tax-reserve", "expense-depreciation", "expense-other"] }
+  { id: "income-work", family: "income", ffgGroup: "income", label: "Arbeit & Beruf", icon: "€", templateId: "income-salary", templateIds: ["income-salary", "income-partner-salary", "income-side-job", "income-bonus", "income-self-employed", "income-business"] },
+  { id: "income-family", family: "income", ffgGroup: "income", label: "Staat & Familie", icon: "+", templateId: "income-child-benefit", templateIds: ["income-child-benefit", "income-parental-benefit", "income-sick-benefit", "income-maintenance"] },
+  { id: "income-capital", family: "income", ffgGroup: "income", label: "Kapital & Vermietung", icon: "↗", templateId: "income-rent", templateIds: ["income-rent", "income-interest", "income-dividends", "income-participation"] },
+  { id: "income-pension", family: "income", ffgGroup: "income", label: "Rente & Pension", icon: "◷", templateId: "income-statutory-pension", templateIds: ["income-statutory-pension", "income-company-pension", "income-private-pension"] },
+  { id: "income-other", family: "income", ffgGroup: "income", label: "Weitere Einnahmen", icon: "+", templateId: "income-other", templateIds: ["income-other"] },
+  { id: "expense-insurance", family: "expense", ffgGroup: "protection", label: "Absicherung", icon: "◆", templateId: "expense-liability-insurance", templateIds: ["expense-health-insurance", "expense-liability-insurance", "expense-household-insurance", "expense-legal-insurance", "expense-disability-insurance", "expense-other-insurance", "expense-car-insurance"] },
+  { id: "expense-housing", family: "expense", ffgGroup: "fixed", label: "Wohnen", icon: "⌂", templateId: "expense-rent", templateIds: ["expense-rent", "expense-housing-costs", "expense-electricity", "expense-heating", "expense-water", "expense-property-tax", "expense-home-maintenance"] },
+  { id: "expense-fixed-contracts", family: "expense", ffgGroup: "fixed", label: "Verträge & Raten", icon: "▣", templateId: "expense-mobile", templateIds: ["expense-car-financing", "expense-mobile", "expense-internet", "expense-broadcasting", "expense-loan", "expense-bank-fees", "expense-tax-payment"] },
+  { id: "expense-living", family: "expense", ffgGroup: "living", label: "Haushalt & Gesundheit", icon: "●", templateId: "expense-groceries", templateIds: ["expense-groceries", "expense-drugstore", "expense-clothing", "expense-furniture", "expense-pets", "expense-medical", "expense-fitness"] },
+  { id: "expense-mobility", family: "expense", ffgGroup: "living", label: "Mobilität", icon: "→", templateId: "expense-fuel", templateIds: ["expense-fuel", "expense-car-tax", "expense-car-maintenance", "expense-public-transport", "expense-mobility-other"] },
+  { id: "expense-family", family: "expense", ffgGroup: "living", label: "Familie & Bildung", icon: "♥", templateId: "expense-childcare", templateIds: ["expense-childcare", "expense-education", "expense-maintenance", "expense-children"] },
+  { id: "expense-leisure", family: "expense", ffgGroup: "living", label: "Freizeit & Konsum", icon: "★", templateId: "expense-subscriptions", templateIds: ["expense-subscriptions", "expense-restaurants", "expense-leisure", "expense-travel", "expense-gifts"] },
+  { id: "expense-other", family: "expense", ffgGroup: "living", label: "Weitere Ausgaben", icon: "…", templateId: "expense-other", templateIds: ["expense-rental-property", "expense-rental-maintenance", "expense-rental-house-money", "expense-business-office", "expense-business-car", "expense-business-marketing", "expense-business-training", "expense-business-fees", "expense-business-other", "expense-tax-reserve", "expense-other"] },
+  { id: "expense-savings", family: "expense", ffgGroup: "savings", label: "Sparpositionen", icon: "◇", templateId: "savings-securities", templateIds: ["expense-savings-plan", "expense-emergency-fund", "savings-liquidity", "savings-securities", "savings-precious-metals", "savings-building-society", "savings-crypto", "savings-pension"] }
 ];
 
 const savingsSectionMap = new Map(SAVINGS_HORIZONS.map((horizon) => [horizon.id, horizon.section]));
@@ -119,9 +128,22 @@ export const HOUSEHOLD_TEMPLATES = [
 ];
 
 const templateMap = new Map(HOUSEHOLD_TEMPLATES.map((template) => [template.id, template]));
+const templateFfgGroupMap = new Map(HOUSEHOLD_STARTER_AREAS.flatMap((area) => (area.templateIds || [area.templateId]).map((templateId) => [templateId, area.ffgGroup])));
 
 export function householdFamilyForKind(kind) {
   return incomeKinds.has(kind) ? "income" : "expense";
+}
+
+export function ffgGroupForLine(line = {}) {
+  if (householdFamilyForKind(line.kind) === "income") return "income";
+  if (line.kind === "savings") return "savings";
+  const mappedGroup = templateFfgGroupMap.get(line.householdTemplateId);
+  if (mappedGroup) return mappedGroup;
+  const descriptor = `${line.label || ""} ${line.group || ""} ${line.section || ""}`.toLocaleLowerCase("de-DE");
+  if (/versicher|absicher|vorsorge|haftpflicht|berufsun|pflege|rechtsschutz|hausrat|unfall/.test(descriptor)) return "protection";
+  if (/wohn|miet|nebenkosten|strom|gas|heizung|wasser|grundsteuer|internet|telefon|rundfunk|finanzierung|kredit|darlehen|rate|gebühr/.test(descriptor)) return "fixed";
+  if (/spar|rücklage|tagesgeld|wertpapier|fonds|etf|bauspar|altersvorsorge/.test(descriptor)) return "savings";
+  return "living";
 }
 
 export function savingsSectionForHorizon(horizon) {

@@ -211,6 +211,9 @@ button.icon-button { background: transparent; border: 0; color: #b42318; font-si
 .household-budget-row.over-budget .household-budget-track i.actual { background: #c24c5b; }
 .household-budget-values { color: #64748b; font-size: .75rem; }
 .household-budget-values b { color: #334155; }
+.household-budget-row.ffg-budget-row { border-left: 5px solid var(--ffg-color); }
+.household-budget-track i.ffg-value { background: var(--ffg-color); height: 100%; }
+.household-budget-track .ffg-target-marker { background: white; border: 2px solid #334155; border-radius: 50%; height: 17px; margin-left: -8px; position: absolute; top: 0; width: 17px; }
 .household-custom-entry { background: #f8fafc; border: 1px solid #dfe7f0; border-radius: 11px; margin: 0 0 18px; padding: 0 13px; }
 .household-custom-entry summary { color: #365270; cursor: pointer; font-size: .88rem; font-weight: 750; padding: 12px 2px; }
 .household-custom-form { grid-template-columns: 1.2fr 1fr .7fr 1fr auto; margin: 2px 0 13px; }
@@ -247,13 +250,17 @@ button.icon-button { background: transparent; border: 0; color: #b42318; font-si
 .household-ledger-intro > span { background: #e8f0fb; border-radius: 999px; color: #245d9c; font-size: .7rem; font-weight: 800; padding: 6px 9px; white-space: nowrap; }
 .household-ledger-grid { align-items: start; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .household-ledger { background: white; border: 1px solid #dce5ef; border-radius: 13px; min-width: 0; overflow: hidden; }
-.household-ledger.tone-income { border-top: 4px solid #3f8d63; }
-.household-ledger.tone-expense { border-top: 4px solid #c24c5b; }
+.household-ledger.ffg-ledger { border-top: 5px solid var(--ffg-color); }
+.household-ledger.ffg-ledger-wide { grid-column: 1 / -1; }
 .household-ledger-heading { align-items: center; display: flex; gap: 12px; justify-content: space-between; padding: 11px 13px 10px; }
 .household-ledger-heading > div { display: grid; gap: 1px; }
 .household-ledger-heading span, .household-ledger-heading small { color: #718096; font-size: .68rem; }
 .household-ledger-heading h4 { color: #29476e; font-size: 1rem; margin: 0; }
 .household-ledger-heading > strong { color: #29476e; font-size: .92rem; white-space: nowrap; }
+.ffg-ledger-heading-total { align-items: flex-end; display: grid !important; gap: 4px !important; justify-items: end; }
+.ffg-ledger-heading-total > strong { color: #29476e; font-size: .92rem; white-space: nowrap; }
+.ffg-target-badge { background: color-mix(in srgb, var(--ffg-color) 15%, white); border: 1px solid color-mix(in srgb, var(--ffg-color) 32%, white); border-radius: 999px; color: color-mix(in srgb, var(--ffg-color) 82%, #172033) !important; font-size: .62rem !important; font-weight: 850; padding: 3px 7px; }
+.ffg-target-badge.neutral { background: #e7eef6; border-color: #c9d8e8; color: #315e8d !important; }
 .household-ledger-scroll { overflow-x: auto; }
 .household-ledger-table { border-collapse: separate; border-spacing: 0; min-width: 535px; width: 100%; }
 .household-ledger-table th { background: #f3f6fa; color: #64748b; font-size: .65rem; letter-spacing: .03em; padding: 7px 8px; text-transform: uppercase; }
@@ -264,11 +271,10 @@ button.icon-button { background: transparent; border: 0; color: #b42318; font-si
 .household-ledger-table tfoot td { background: #eef3f8; border-top: 1px solid #dce5ef; color: #526176; font-size: .72rem; font-weight: 750; padding: 8px 10px; }
 .household-ledger-table tfoot td:last-child { color: #29476e; text-align: right; }
 .household-ledger-area { background: #f7fafc; min-width: 158px; width: 158px; }
-.tone-income .household-ledger-area { background: #f2f8f5; }
-.tone-expense .household-ledger-area { background: #fcf5f6; }
+.ffg-ledger .household-ledger-area { background: color-mix(in srgb, var(--ffg-color) 7%, white); }
 .household-ledger-area > div { align-items: center; display: grid; gap: 7px; grid-template-columns: auto 1fr auto; }
 .household-ledger-icon { align-items: center; background: #e7f2ec; border-radius: 8px; color: #2f7752; display: inline-flex; font-size: .82rem; font-weight: 900; height: 28px; justify-content: center; width: 28px; }
-.tone-expense .household-ledger-icon { background: #f9e9ec; color: #a43c4d; }
+.ffg-ledger .household-ledger-icon { background: color-mix(in srgb, var(--ffg-color) 17%, white); color: color-mix(in srgb, var(--ffg-color) 82%, #172033); }
 .household-ledger-area-copy { display: grid; gap: 1px; min-width: 0; }
 .household-ledger-area-copy strong { color: #334155; font-size: .7rem; line-height: 1.2; }
 .household-ledger-area-copy small, .household-ledger-area-copy em { color: #718096; font-size: .59rem; font-style: normal; line-height: 1.2; }
@@ -284,6 +290,11 @@ button.household-ledger-add:hover { background: #e8f0fb; box-shadow: none; trans
 .household-ledger-actions { align-items: center; display: flex; gap: 3px; justify-content: flex-end; white-space: nowrap; }
 .household-ledger-actions .secondary, .household-ledger-custom { font-size: .64rem; min-height: 32px; padding: 5px 7px; }
 .household-ledger-ready { color: #7a8799; display: block; font-size: .6rem; text-align: center; white-space: nowrap; }
+.ffg-ledger-extension { background: color-mix(in srgb, var(--ffg-color) 5%, white); border-top: 1px solid color-mix(in srgb, var(--ffg-color) 22%, white); padding: 14px; }
+.ffg-extension-heading { align-items: center; display: flex; gap: 14px; justify-content: space-between; margin-bottom: 12px; }
+.ffg-extension-heading > div:first-child { display: grid; gap: 2px; }
+.ffg-extension-heading strong { color: #334155; }
+.ffg-extension-heading small { color: #718096; font-size: .68rem; }
 .household-special-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr); margin: 18px 0; }
 .household-special-grid > .panel { margin: 0; min-width: 0; }
 .household-panel-kpi { display: grid; gap: 2px; text-align: right; }
@@ -291,9 +302,9 @@ button.household-ledger-add:hover { background: #e8f0fb; box-shadow: none; trans
 .household-panel-kpi strong { color: #1e3a5f; font-size: 1.05rem; }
 .household-savings-allocation { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .savings-horizon-card { background: #fff; border: 1px solid #dfe7f0; border-radius: 12px; display: grid; gap: 10px; padding: 13px; }
-.savings-horizon-card.short { border-top: 3px solid #4d91c8; }
-.savings-horizon-card.medium { border-top: 3px solid #6b7db8; }
-.savings-horizon-card.long { border-top: 3px solid #8c68a8; }
+.savings-horizon-card.short { border-top: 3px solid #8fa783; }
+.savings-horizon-card.medium { border-top: 3px solid #667f5c; }
+.savings-horizon-card.long { border-top: 3px solid #405d3c; }
 .savings-horizon-heading { align-items: center; display: grid; gap: 8px; grid-template-columns: auto 1fr auto; }
 .savings-horizon-heading > div { display: grid; gap: 2px; min-width: 0; }
 .savings-horizon-heading strong { color: #334155; }
@@ -301,7 +312,7 @@ button.household-ledger-add:hover { background: #e8f0fb; box-shadow: none; trans
 .savings-horizon-heading > b { color: #1f3f64; font-size: .82rem; white-space: nowrap; }
 .savings-horizon-icon { align-items: center; background: #eaf2fb; border-radius: 50%; color: #1f63c6; display: inline-flex; font-size: .75rem; font-weight: 900; height: 30px; justify-content: center; width: 30px; }
 .savings-horizon-track, .insurance-income-track { background: #edf2f7; border-radius: 999px; height: 8px; overflow: hidden; }
-.savings-horizon-track i, .insurance-income-track i { background: linear-gradient(90deg, #4f86bd, #765fa5); display: block; height: 100%; }
+.savings-horizon-track i, .insurance-income-track i { background: linear-gradient(90deg, #8fa783, #526f4b); display: block; height: 100%; }
 .savings-horizon-metrics { color: #64748b; display: flex; font-size: .68rem; gap: 8px; justify-content: space-between; }
 .savings-horizon-metrics b { color: #334155; }
 .savings-horizon-categories { border-top: 1px solid #edf1f5; display: grid; gap: 4px; padding-top: 8px; }
@@ -313,9 +324,9 @@ button.household-ledger-add:hover { background: #e8f0fb; box-shadow: none; trans
 .insurance-household-summary > div:nth-child(2) { display: grid; gap: 2px; }
 .insurance-household-summary span, .insurance-household-summary small { color: #718096; font-size: .72rem; }
 .insurance-household-summary strong { color: #243f63; font-size: 1rem; }
-.insurance-household-icon { align-items: center; background: #e8f4ed; border-radius: 50%; color: #2f7752; display: inline-flex; font-size: 1.05rem; font-weight: 900; height: 40px; justify-content: center; width: 40px; }
+.insurance-household-icon { align-items: center; background: #f8edda; border-radius: 50%; color: #9c671b; display: inline-flex; font-size: 1.05rem; font-weight: 900; height: 40px; justify-content: center; width: 40px; }
 .insurance-income-track { margin: 14px 0; }
-.insurance-income-track i { background: linear-gradient(90deg, #4f9a72, #7eb596); }
+.insurance-income-track i { background: linear-gradient(90deg, #d6aa54, #a56d1e); }
 .insurance-household-details { border-top: 1px solid #e6ebf1; display: grid; gap: 9px; padding-top: 11px; }
 .insurance-household-details > div { align-items: center; display: grid; gap: 2px 8px; grid-template-columns: 1fr auto; }
 .insurance-household-details span { color: #526176; font-size: .74rem; }
@@ -993,11 +1004,24 @@ button.danger-quiet:hover, .danger-quiet:hover { background: #ffe3df; color: #7f
 .dashboard-distribution-layout .metric-list-row { border-top: 1px solid #e4e9ef; margin-top: 9px; padding-top: 9px; }
 .overview-dashboard-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
 .overview-section { margin: 0; min-width: 0; }
+.overview-household-panel { margin-bottom: 16px; }
 .overview-household-summary { background: #f7f9fc; border: 1px solid #e1e8f0; border-radius: 11px; display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 18px; overflow: hidden; }
 .overview-household-summary > div { border-right: 1px solid #e1e8f0; display: grid; gap: 4px; padding: 12px; }
 .overview-household-summary > div:last-child { border-right: 0; }
 .overview-household-summary span { color: #6b7b8d; font-size: .72rem; }
 .overview-household-summary strong { font-size: 1.08rem; }
+.overview-household-summary .income { border-top: 4px solid #315e8d; }
+.overview-ffg-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.overview-ffg-card { background: color-mix(in srgb, var(--ffg-color) 6%, white); border: 1px solid color-mix(in srgb, var(--ffg-color) 25%, white); border-top: 5px solid var(--ffg-color); border-radius: 13px; display: grid; gap: 9px; min-width: 0; padding: 14px; }
+.overview-ffg-card.tone-savings { grid-column: 1 / -1; }
+.overview-ffg-heading, .overview-ffg-meta { align-items: center; display: flex; gap: 10px; justify-content: space-between; }
+.overview-ffg-heading > div { display: grid; gap: 2px; }
+.overview-ffg-heading strong { color: #2f3f53; font-size: .9rem; }
+.overview-ffg-heading small, .overview-ffg-meta { color: #6f7e90; font-size: .68rem; }
+.overview-ffg-heading > b { color: #263d56; font-size: 1rem; }
+.overview-ffg-card .overview-budget-track i { background: var(--ffg-color); }
+.overview-ffg-savings { border-top: 1px solid color-mix(in srgb, var(--ffg-color) 22%, white); display: grid; gap: 9px; margin-top: 3px; padding-top: 11px; }
+.overview-ffg-savings > span { color: #526176; font-size: .7rem; font-weight: 800; }
 .overview-budget-list { display: grid; gap: 13px; }
 .overview-budget-row { display: grid; gap: 7px; }
 .overview-budget-row > div:first-child { align-items: baseline; display: flex; gap: 10px; justify-content: space-between; }
@@ -1076,9 +1100,9 @@ button.danger-quiet:hover, .danger-quiet:hover { background: #ffe3df; color: #7f
 .overview-summary-copy p { margin: 0; }
 .overview-settings { margin-bottom: 0; }
 .overview-settings-body { border-top: 1px solid #dfe7ef; display: grid; gap: 14px; padding: 15px; }
-@media (max-width: 1180px) { .overview-kpi-grid { grid-template-columns: repeat(3, 1fr); } .overview-visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview-cashflow-card { grid-column: 1 / -1; } .overview-savings-grid { grid-template-columns: 1fr; } }
-@media (max-width: 920px) { .overview-visual-grid, .overview-dashboard-grid { grid-template-columns: 1fr; } .overview-cashflow-card { grid-column: auto; } .overview-savings-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 700px) { .overview-hero { align-items: flex-start; flex-direction: column; padding: 22px 18px; } .overview-hero .toolbar-actions { width: 100%; } .overview-kpi-grid { grid-template-columns: repeat(2, 1fr); } .overview-household-summary, .overview-goal-copy, .overview-retirement-grid { grid-template-columns: 1fr; } .overview-household-summary > div, .overview-retirement-grid > div, .overview-retirement-grid > div:first-child { border-bottom: 1px solid #e1e8f0; border-right: 0; padding: 10px 0; } .overview-household-summary > div { padding: 10px 12px; } .overview-household-summary > div:last-child, .overview-retirement-grid > div:last-child { border-bottom: 0; } .overview-savings-grid { grid-template-columns: 1fr; } .overview-retirement-status { align-items: flex-start; flex-direction: column; gap: 8px; } .overview-budget-row > div:first-child, .overview-savings-total { align-items: flex-start; flex-direction: column; gap: 3px; } .dashboard-distribution-layout { grid-template-columns: 1fr; } .dashboard-distribution-layout .donut { justify-self: center; } }
+@media (max-width: 1180px) { .overview-kpi-grid { grid-template-columns: repeat(3, 1fr); } .overview-visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview-cashflow-card { grid-column: 1 / -1; } }
+@media (max-width: 920px) { .overview-visual-grid, .overview-dashboard-grid { grid-template-columns: 1fr; } .overview-cashflow-card { grid-column: auto; } .overview-ffg-grid { grid-template-columns: repeat(2, 1fr); } .overview-ffg-card.tone-savings { grid-column: 1 / -1; } .overview-savings-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { .overview-hero { align-items: flex-start; flex-direction: column; padding: 22px 18px; } .overview-hero .toolbar-actions { width: 100%; } .overview-kpi-grid { grid-template-columns: repeat(2, 1fr); } .overview-household-summary, .overview-goal-copy, .overview-retirement-grid, .overview-ffg-grid { grid-template-columns: 1fr; } .overview-household-summary > div, .overview-retirement-grid > div, .overview-retirement-grid > div:first-child { border-bottom: 1px solid #e1e8f0; border-right: 0; padding: 10px 0; } .overview-household-summary > div { padding: 10px 12px; } .overview-household-summary > div:last-child, .overview-retirement-grid > div:last-child { border-bottom: 0; } .overview-savings-grid { grid-template-columns: 1fr; } .overview-retirement-status { align-items: flex-start; flex-direction: column; gap: 8px; } .overview-budget-row > div:first-child, .overview-savings-total { align-items: flex-start; flex-direction: column; gap: 3px; } .dashboard-distribution-layout { grid-template-columns: 1fr; } .dashboard-distribution-layout .donut { justify-self: center; } }
 .workflow-bar { align-items: center; background: linear-gradient(135deg, #f8fbfd, #eef5f8); border: 1px solid #cbdde7; border-radius: 14px; display: grid; gap: 16px; grid-template-columns: minmax(190px, .78fr) minmax(620px, 2.4fr); margin-bottom: 16px; padding: 11px 13px; }
 .workflow-status { min-width: 0; }
 .workflow-status .eyebrow { margin-bottom: 2px; }

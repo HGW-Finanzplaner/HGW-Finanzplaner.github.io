@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.2";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.2";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.2";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.2";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.2";
-import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.2";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.2";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.2";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.3";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.3";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.3";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.3";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.3";
+import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.3";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.3";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.3";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -510,23 +510,18 @@ function renderDashboard() {
 }
 
 function financialOverviewHousehold(plan, result, annualSavingsTotal = null) {
-  let housing = 0;
-  let manualProtection = 0;
-  const protectionPattern = /versicher|absicher|vorsorge|haftpflicht|berufsun|pflege|rechtsschutz|hausrat|unfall|kfz-versicherung/i;
-  const housingPattern = /wohn|miet|nebenkosten|strom|gas|heizung|wasser|grundsteuer|rundfunk|internet|telefon|garage/i;
-  (plan.incomeExpense?.lines || []).filter((line) => line.kind === "privateExpense").forEach((line) => {
-    const template = getHouseholdTemplate(line.householdTemplateId);
-    const descriptor = [template?.category, template?.group, line.section, line.group, line.label].filter(Boolean).join(" ");
-    const annualValue = lineTotal(line, "plan");
-    if (template?.group === "Versicherungen" || protectionPattern.test(descriptor)) manualProtection += annualValue;
-    else if (template?.category === "Wohnen" || housingPattern.test(descriptor)) housing += annualValue;
+  const ffgTotals = { protection: 0, fixed: 0, living: 0 };
+  (plan.incomeExpense?.lines || []).filter((line) => ["privateExpense", "objectExpense", "businessExpense"].includes(line.kind)).forEach((line) => {
+    const ffgGroup = ffgGroupForLine(line);
+    if (Object.hasOwn(ffgTotals, ffgGroup)) ffgTotals[ffgGroup] += lineTotal(line, "plan");
   });
   const annual = result.cashflow.annual;
-  const protection = roundMoney(manualProtection + Number(annual.insuranceExpense || 0));
-  const living = roundMoney(Math.max(0, Number(annual.manualPrivateExpense || 0) - housing - manualProtection) + Number(annual.objectExpense || 0) + Number(annual.businessExpense || 0));
+  ffgTotals.protection = roundMoney(ffgTotals.protection + Number(annual.insuranceExpense || 0));
+  ffgTotals.fixed = roundMoney(ffgTotals.fixed);
+  ffgTotals.living = roundMoney(ffgTotals.living);
   const income = Math.max(0, Number(annual.netIncome || 0));
   const savings = roundMoney(annualSavingsTotal == null ? Number(annual.savings || 0) : Number(annualSavingsTotal || 0));
-  const householdExpenses = roundMoney(housing + living + protection);
+  const householdExpenses = roundMoney(ffgTotals.protection + ffgTotals.fixed + ffgTotals.living);
   const surplusBeforeSaving = roundMoney(income - householdExpenses);
   const savingTarget = roundMoney(Math.max(0, surplusBeforeSaving) * (2 / 3));
   const savingTargetProgress = savingTarget > 0 ? roundMoney((savings / savingTarget) * 100) : savings > 0 ? 100 : 0;
@@ -557,12 +552,7 @@ function financialOverviewHousehold(plan, result, annualSavingsTotal = null) {
     monthlyOutflow: roundMoney((householdExpenses + savings) / 12),
     annualFree: roundMoney(income - householdExpenses - savings),
     monthlyFree: roundMoney((income - householdExpenses - savings) / 12),
-    rows: [
-      createRow("protection", "Absicherung", protection, 10, "#8a6ca8"),
-      createRow("housing", "Wohnen", housing, 30, "#4671a8"),
-      createRow("living", "Leben & Konsum", living, 30, "#d49a49"),
-      createRow("savings", "Sparen", savings, 30, "#4d9475")
-    ]
+    rows: FFG_GROUPS.filter((group) => group.id !== "income").map((group) => createRow(group.id, group.label, group.id === "savings" ? savings : ffgTotals[group.id], group.targetPercent, group.color))
   };
 }
 
@@ -712,14 +702,12 @@ function renderFinancialOverview() {
   ];
   document.getElementById("overview-primary-kpis").innerHTML = primaryCards.map(([label, value, detail, tone]) => `<article class="overview-kpi-card ${tone}"><span>${escapeHtml(label)}</span><strong>${formatEuro(value, true)}</strong><small>${escapeHtml(detail)}</small></article>`).join("");
 
-  const maximumHouseholdShare = Math.max(100, ...model.household.rows.map((row) => row.percent));
-  document.getElementById("overview-household").innerHTML = `<div class="overview-household-summary"><div><span>Nettoeinnahmen</span><strong>${formatEuro(model.household.monthlyNetIncome, true)}</strong></div><div><span>Ausgaben &amp; Sparen</span><strong>${formatEuro(model.household.monthlyOutflow, true)}</strong></div><div><span>Frei verfügbar</span><strong class="${model.household.monthlyFree >= 0 ? "positive-value" : "negative-value"}">${formatEuro(model.household.monthlyFree, true)}</strong></div></div><div class="overview-budget-list">${model.household.rows.map((row) => {
-    const width = Math.min(100, (row.percent / maximumHouseholdShare) * 100);
-    const marker = Math.min(100, (row.targetPercent / maximumHouseholdShare) * 100);
-    return `<article class="overview-budget-row"><div><strong>${escapeHtml(row.label)}</strong><span>${formatEuro(row.monthly, true)} · ${formatPercent(row.percent)} vom Netto</span></div><div class="overview-budget-track"><i style="width:${width}%;background:${row.color}"></i><b style="left:${marker}%" title="Orientierungswert ${formatPercent(row.targetPercent)}"></b></div><small>Orientierungswert ${formatPercent(row.targetPercent)}</small></article>`;
-  }).join("")}</div>`;
-
-  document.getElementById("overview-savings").innerHTML = `<div class="overview-savings-total"><span>Gesamte Sparrate</span><strong>${formatEuro(model.savings.monthlyTotal, true)} monatlich</strong></div><div class="overview-savings-grid">${model.savings.horizons.map((horizon) => `<article class="overview-savings-card horizon-${escapeHtml(horizon.id)}"><span class="overview-horizon-icon">${escapeHtml(horizon.icon)}</span><div><strong>${escapeHtml(horizon.label)}</strong><b>${formatEuro(horizon.monthly, true)} · ${formatPercent(horizon.shareOfPlan)}</b><small>${horizon.categories.slice(0, 2).map((entry) => escapeHtml(entry.label)).join(" · ") || "Noch nicht befüllt"}</small></div></article>`).join("")}</div>`;
+  const overviewSavings = `<div class="overview-savings-grid">${model.savings.horizons.map((horizon) => `<article class="overview-savings-card horizon-${escapeHtml(horizon.id)}"><span class="overview-horizon-icon">${escapeHtml(horizon.icon)}</span><div><strong>${escapeHtml(horizon.label)}</strong><b>${formatEuro(horizon.monthly, true)} · ${formatPercent(horizon.shareOfPlan)}</b><small>${horizon.categories.slice(0, 2).map((entry) => escapeHtml(entry.label)).join(" · ") || "Noch nicht befüllt"}</small></div></article>`).join("")}</div>`;
+  const ffgCards = model.household.rows.map((row) => {
+    const savingsDetail = row.id === "savings" ? `<div class="overview-ffg-savings"><span>Sparstruktur innerhalb des grünen Bereichs</span>${overviewSavings}</div>` : "";
+    return `<article class="overview-ffg-card tone-${row.id}" style="--ffg-color:${row.color}"><div class="overview-ffg-heading"><div><strong>${escapeHtml(row.label)}</strong><small>Richtwert ${formatPercent(row.targetPercent)}</small></div><b>${formatEuro(row.monthly, true)}</b></div><div class="overview-budget-track"><i style="width:${Math.min(100, Math.max(0, row.percent))}%"></i><b style="left:${row.targetPercent}%" title="Orientierungswert ${formatPercent(row.targetPercent)}"></b></div><div class="overview-ffg-meta"><span>${formatPercent(row.percent)} vom Netto</span><small>${row.id === "savings" ? "Vermögensaufbau" : "Monatliche Belastung"}</small></div>${savingsDetail}</article>`;
+  }).join("");
+  document.getElementById("overview-household").innerHTML = `<div class="overview-household-summary"><div class="income"><span>Nettoeinnahmen</span><strong>${formatEuro(model.household.monthlyNetIncome, true)}</strong></div><div><span>Ausgaben &amp; Sparen</span><strong>${formatEuro(model.household.monthlyOutflow, true)}</strong></div><div><span>Frei verfügbar</span><strong class="${model.household.monthlyFree >= 0 ? "positive-value" : "negative-value"}">${formatEuro(model.household.monthlyFree, true)}</strong></div></div><div class="overview-ffg-grid">${ffgCards}</div>`;
 
   const goal = model.wealthGoal;
   document.getElementById("overview-wealth-goal").innerHTML = goal.amount > 0
@@ -770,12 +758,13 @@ const householdAreaFallbackGroups = {
   "income-pension": ["Renten & Pensionen"],
   "income-other": ["Weitere Einnahmen", "Sonstiges"],
   "expense-housing": ["Wohnen"],
-  "expense-living": ["Lebenshaltung"],
+  "expense-fixed-contracts": ["Kommunikation", "Finanzen"],
+  "expense-living": ["Lebenshaltung", "Gesundheit"],
   "expense-mobility": ["Mobilität"],
-  "expense-insurance": ["Versicherungen", "Gesundheit"],
+  "expense-insurance": ["Versicherungen"],
   "expense-family": ["Familie"],
-  "expense-leisure": ["Kommunikation", "Abonnements", "Freizeit"],
-  "expense-savings": ["Finanzen", "Liquidität", "Wertpapiere", "Edelmetalle & Sachwerte", "Bausparen", "Krypto", "Renten"],
+  "expense-leisure": ["Abonnements", "Freizeit"],
+  "expense-savings": ["Liquidität", "Wertpapiere", "Edelmetalle & Sachwerte", "Bausparen", "Krypto", "Renten"],
   "expense-other": ["Immobilien", "Geschäftskosten", "Steuern", "Sonstiges"]
 };
 
@@ -784,8 +773,11 @@ function householdAreaForLine(line) {
   const familyAreas = HOUSEHOLD_STARTER_AREAS.filter((area) => area.family === family);
   const templateArea = familyAreas.find((area) => (area.templateIds || [area.templateId]).includes(line.householdTemplateId));
   if (templateArea) return templateArea;
-  const groupArea = familyAreas.find((area) => (householdAreaFallbackGroups[area.id] || []).includes(line.group));
-  return groupArea || familyAreas.find((area) => area.id === `${family}-other`) || familyAreas.at(-1);
+  const ffgGroup = ffgGroupForLine(line);
+  const matchingAreas = familyAreas.filter((area) => area.ffgGroup === ffgGroup);
+  const groupArea = matchingAreas.find((area) => (householdAreaFallbackGroups[area.id] || []).includes(line.group));
+  const fallbackAreaId = { income: "income-other", protection: "expense-insurance", fixed: "expense-fixed-contracts", living: "expense-other", savings: "expense-savings" }[ffgGroup];
+  return groupArea || matchingAreas.find((area) => area.id === fallbackAreaId) || matchingAreas.at(-1) || familyAreas.at(-1);
 }
 
 function householdAreaTemplateOptions(area, selectedId = null, customLabel = "") {
@@ -890,17 +882,22 @@ function renderHouseholdStarterAreas(analysis) {
   const container = document.getElementById("household-starter-areas");
   if (!container) return;
   const automaticInsuranceMonthly = Number(currentResult.cashflow.annual.insuranceExpense || 0) / 12;
-  const groups = [
-    { family: "income", title: "Einnahmen", subtitle: "Geldzuflüsse", total: analysis.annual.planIncome / 12 },
-    { family: "expense", title: "Ausgaben & Sparen", subtitle: "Haushalt und Rücklagen", total: analysis.annual.planExpense / 12 }
-  ];
-  container.innerHTML = groups.map((group) => {
-    const body = HOUSEHOLD_STARTER_AREAS.filter((area) => area.family === group.family).map((area) => {
+  const savings = analyzeSavingsAllocation(currentPlan.incomeExpense.lines, currentPlan.assets);
+  const household = financialOverviewHousehold(currentPlan, currentResult, savings.planTotal);
+  const rowsById = Object.fromEntries(household.rows.map((row) => [row.id, row]));
+  container.innerHTML = FFG_GROUPS.map((group) => {
+    const body = HOUSEHOLD_STARTER_AREAS.filter((area) => area.ffgGroup === group.id).map((area) => {
       const lines = currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id);
       const rows = lines.length ? lines : [null];
       return rows.map((line, rowIndex) => householdLedgerRow(area, line, rowIndex, rows.length, area.id === "expense-insurance" ? automaticInsuranceMonthly : 0)).join("");
     }).join("");
-    return `<section class="household-ledger tone-${group.family}"><div class="household-ledger-heading"><div><span>${escapeHtml(group.subtitle)}</span><h4>${escapeHtml(group.title)}</h4></div><strong>${formatEuro(group.total)} <small>/ Monat</small></strong></div><div class="household-ledger-scroll"><table class="household-ledger-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag</th><th>Rhythmus</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Monatlich gesamt</td><td colspan="3"><strong>${formatEuro(group.total)}</strong></td></tr></tfoot></table></div></section>`;
+    const monthlyTotal = group.id === "income" ? household.monthlyNetIncome : Number(rowsById[group.id]?.monthly || 0);
+    const targetBadge = group.targetPercent == null ? `<span class="ffg-target-badge neutral">Zufluss</span>` : `<span class="ffg-target-badge">Richtwert ${formatPercent(group.targetPercent)}</span>`;
+    const extension = group.id === "savings"
+      ? `<div class="ffg-ledger-extension savings-extension"><div class="ffg-extension-heading"><div><strong>Sparstruktur</strong><small>Direkt unter dem grünen Sparbereich</small></div><div class="household-panel-kpi"><span>Gesamt</span><strong id="household-savings-total">–</strong><small id="household-savings-income-rate">–</small></div></div><div id="household-savings-allocation" class="household-savings-allocation"></div></div>`
+      : group.id === "protection" ? `<div class="ffg-ledger-extension protection-extension"><div id="household-insurance-overview"></div></div>` : "";
+    const wideClass = ["income", "living", "savings"].includes(group.id) ? " ffg-ledger-wide" : "";
+    return `<section class="household-ledger ffg-ledger tone-${group.id}${wideClass}" data-ffg-group="${group.id}" style="--ffg-color:${group.color}"><div class="household-ledger-heading"><div><span>${escapeHtml(group.subtitle)}</span><h4>${escapeHtml(group.label)}</h4></div><div class="ffg-ledger-heading-total">${targetBadge}<strong>${formatEuro(monthlyTotal)} <small>/ Monat</small></strong></div></div><div class="household-ledger-scroll"><table class="household-ledger-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag</th><th>Rhythmus</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Monatlich gesamt</td><td colspan="3"><strong>${formatEuro(monthlyTotal)}</strong></td></tr></tfoot></table></div>${extension}</section>`;
   }).join("");
 }
 
@@ -947,21 +944,13 @@ function renderHouseholdOverview() {
   setText("household-plan-expense", formatEuro(analysis.annual.planExpense / 12));
   setText("household-plan-balance", formatEuro(analysis.annual.planBalance / 12, true));
   document.getElementById("household-monthly-chart").innerHTML = householdComparisonChart(analysis.monthly, hasManualActual);
-  const expenseCategories = analysis.categories.filter((entry) => entry.family === "expense" && (entry.plan !== 0 || entry.actual !== 0));
-  const maximum = Math.max(1, ...expenseCategories.flatMap((entry) => hasManualActual ? [entry.plan, entry.actual] : [entry.plan]));
-  document.getElementById("household-category-breakdown").innerHTML = expenseCategories.map((entry) => {
-    const planWidth = Math.max(0, Math.min(100, (entry.plan / maximum) * 100));
-    if (!hasManualActual) {
-      const categoryShare = analysis.annual.planExpense ? roundMoney((entry.plan / analysis.annual.planExpense) * 100) : 0;
-      const automaticBadge = entry.automatic ? `<small class="automatic-badge">${escapeHtml(entry.automaticLabel || "automatisch")}</small>` : "";
-      return `<article class="household-budget-row within-budget"><div class="household-budget-heading"><strong>${escapeHtml(entry.category)} ${automaticBadge}</strong><span>${formatPercent(categoryShare)}</span></div><div class="household-budget-track"><i class="actual" style="width:${planWidth}%"></i></div><div class="household-budget-values"><span>${formatEuro(entry.plan / 12)} / Monat</span><b>${formatEuro(entry.plan)} / Jahr</b></div></article>`;
-    }
-    const actualWidth = Math.max(0, Math.min(100, (entry.actual / maximum) * 100));
-    const overBudget = entry.actual > entry.plan;
-    const remainingLabel = entry.remaining >= 0 ? `${formatEuro(entry.remaining / 12)} frei / Monat` : `${formatEuro(Math.abs(entry.remaining) / 12)} darüber / Monat`;
-    const automaticBadge = entry.automatic ? `<small class="automatic-badge">${escapeHtml(entry.automaticLabel || "automatisch")}</small>` : "";
-    return `<article class="household-budget-row ${overBudget ? "over-budget" : "within-budget"}"><div class="household-budget-heading"><strong>${escapeHtml(entry.category)} ${automaticBadge}</strong><span>${roundMoney(entry.usageRate)} %</span></div><div class="household-budget-track"><i class="plan" style="width:${planWidth}%"></i><i class="actual" style="width:${actualWidth}%"></i></div><div class="household-budget-values"><span>Eingabe ${formatEuro(entry.plan / 12)} / Monat</span><span>Abweichend ${formatEuro(entry.actual / 12)} / Monat</span><b>${remainingLabel}</b></div></article>`;
-  }).join("") || `<div class="empty-state"><strong>Noch keine Ausgabenkategorien</strong><p>Wähle oben einen vorbereiteten Haushaltsbereich aus.</p></div>`;
+  const savings = analyzeSavingsAllocation(currentPlan.incomeExpense.lines, currentPlan.assets);
+  const ffgHousehold = financialOverviewHousehold(currentPlan, currentResult, savings.planTotal);
+  document.getElementById("household-category-breakdown").innerHTML = ffgHousehold.rows.map((row) => {
+    const favorable = row.id === "savings" ? row.percent >= row.targetPercent : row.percent <= row.targetPercent;
+    const status = favorable ? (row.id === "savings" ? "Richtwert erreicht" : "Im Orientierungsrahmen") : (row.id === "savings" ? "Unter dem Richtwert" : "Über dem Richtwert");
+    return `<article class="household-budget-row ffg-budget-row tone-${row.id}" style="--ffg-color:${row.color}"><div class="household-budget-heading"><strong>${escapeHtml(row.label)}</strong><span>${formatPercent(row.percent)} vom Netto</span></div><div class="household-budget-track"><i class="ffg-value" style="width:${Math.min(100, Math.max(0, row.percent))}%"></i><b class="ffg-target-marker" style="left:${row.targetPercent}%" title="Richtwert ${formatPercent(row.targetPercent)}"></b></div><div class="household-budget-values"><span>${formatEuro(row.monthly)} / Monat</span><b>${escapeHtml(status)} · Richtwert ${formatPercent(row.targetPercent)}</b></div></article>`;
+  }).join("");
   renderHouseholdStarterAreas(analysis);
   renderSavingsAllocation();
   renderInsuranceOverview();
@@ -3161,13 +3150,13 @@ function buildCustomerOverviewHtml(model, snapshot = {}) {
   const targetCovered = retirement.monthlyGap <= 0.01 && retirement.sustainable;
   const solution = retirement.solution || {};
   const goals = model.conversation.goals.map((goal) => `<span>${escapeHtml(goal)}</span>`).join("") || `<span class="empty">Noch keine persönlichen Ziele festgehalten</span>`;
-  const householdById = Object.fromEntries(model.household.rows.map((row) => [row.id, row]));
-  const householdTableRows = ["protection", "housing", "living"].map((id) => householdById[id]).filter(Boolean).map((row) => `<tr><td>${escapeHtml(row.label)}</td><td>${money(row.monthly, true)}</td></tr>`).join("");
+  const householdTableRows = model.household.rows.filter((row) => row.id !== "savings").map((row) => `<tr><td><i class="household-color" style="background:${row.color}"></i>${escapeHtml(row.label)}</td><td>${money(row.monthly, true)}</td></tr>`).join("");
   const formulaCards = model.household.rows.map((row) => {
     const favorable = row.id === "savings" ? row.percent >= row.targetPercent : row.percent <= row.targetPercent;
     const difference = Math.abs(row.percent - row.targetPercent);
     const status = favorable ? (row.id === "savings" ? "Zielwert erreicht" : "Im Orientierungsrahmen") : `${percent(difference)} ${row.id === "savings" ? "unter" : "über"} dem Richtwert`;
-    return `<article class="formula-card ${favorable ? "on-track" : "attention"}"><div class="formula-heading"><span style="background:${row.color}"></span><div><h3>${escapeHtml(row.label)}</h3><small>Richtwert ${percent(row.targetPercent)}</small></div><strong>${percent(row.percent)}</strong></div><div class="formula-track"><i style="width:${Math.min(100, Math.max(0, row.percent))}%;background:${row.color}"></i><b style="left:${row.targetPercent}%"></b></div><div class="formula-meta"><span>${money(row.monthly, true)} monatlich</span><small>${escapeHtml(status)}</small></div></article>`;
+    const savingsDetail = row.id === "savings" ? `<div class="formula-savings"><strong>Sparstruktur im grünen Bereich</strong><small>Kurz-, mittel- und langfristig</small><div class="horizons">${savingsCards}</div></div>` : "";
+    return `<article class="formula-card ${row.id} ${favorable ? "on-track" : "attention"}" style="--ffg-color:${row.color}"><div class="formula-heading"><span style="background:${row.color}"></span><div><h3>${escapeHtml(row.label)}</h3><small>Richtwert ${percent(row.targetPercent)}</small></div><strong>${percent(row.percent)}</strong></div><div class="formula-track"><i style="width:${Math.min(100, Math.max(0, row.percent))}%;background:${row.color}"></i><b style="left:${row.targetPercent}%"></b></div><div class="formula-meta"><span>${money(row.monthly, true)} monatlich</span><small>${escapeHtml(status)}</small></div>${savingsDetail}</article>`;
   }).join("");
   const savingTargetReached = model.household.monthlySavings + 0.01 >= model.household.monthlySavingTarget;
   const savingTargetWidth = Math.min(100, Math.max(0, model.household.savingTargetProgress));
@@ -3176,9 +3165,11 @@ function buildCustomerOverviewHtml(model, snapshot = {}) {
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finanzübersicht · ${escapeHtml(model.customerName)}</title><style>
 :root{color-scheme:light;--ink:#18334b;--muted:#667789;--line:#dce5ed;--blue:#315e8d;--green:#347659;--red:#a53845;--gold:#c89a42;--paper:#f4f7fa}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.page{max-width:1180px;margin:0 auto;padding:32px}.hero{padding:30px 32px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#193a5b,#4779a8);display:flex;justify-content:space-between;gap:24px;align-items:end}.eyebrow{margin:0 0 6px;text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:800;opacity:.76}.hero h1{margin:0;font-size:34px}.hero p{margin:8px 0 0}.meta{text-align:right;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 12px 30px rgba(28,55,80,.06)}.card h2{margin:0 0 16px;font-size:20px}.kpi span,.goal-head span,.retirement-grid span,.target-metric span{display:block;color:var(--muted);font-size:13px}.kpi strong,.goal-head strong,.retirement-grid strong,.target-metric strong{display:block;font-size:24px;margin-top:4px}.kpi small,.retirement-grid small{color:var(--muted)}.negative{color:var(--red)}.positive{color:var(--green)}.household-table tr.total td{font-weight:800;background:#f3f6f8}.household-table tr.surplus td{color:var(--green);font-weight:850;border-top:2px solid #aebdca}.horizons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.horizon{border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.horizon-head{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.horizon-head>span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#e8eef5;font-weight:900}.horizon h3{margin:0;font-size:15px}.horizon strong,.horizon small{display:block}.horizon small,.horizon .empty{color:var(--muted)}.horizon ul{list-style:none;padding:10px 0 0;margin:10px 0 0;border-top:1px solid var(--line)}.horizon li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0}.horizon li strong{font-size:12px;white-space:nowrap}.formula-intro{display:flex;justify-content:space-between;gap:16px;align-items:end}.formula-intro p{max-width:720px;color:var(--muted);margin:0}.formula-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}.formula-card{border:1px solid var(--line);border-radius:15px;padding:15px;background:#fbfcfd}.formula-card.attention{border-color:#e4cba3;background:#fffaf0}.formula-heading{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center}.formula-heading>span{width:11px;height:32px;border-radius:999px}.formula-heading h3{font-size:14px;margin:0}.formula-heading small,.formula-meta small{color:var(--muted);display:block}.formula-heading>strong{font-size:20px}.formula-track,.goal-track,.saving-target-track{height:12px;background:#edf1f4;border-radius:999px;position:relative;margin:14px 0 8px}.formula-track i,.goal-track i,.saving-target-track i{height:100%;display:block;border-radius:inherit}.formula-track b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1f3347}.formula-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px}.formula-meta small{text-align:right}.target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.target-metric{border-right:1px solid var(--line);padding-right:12px}.target-metric:last-child{border:0}.saving-target-track{height:16px;margin-top:18px}.saving-target-track i{background:linear-gradient(90deg,#4671a8,#4d9475)}.target-result{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}.target-result strong.reached{color:var(--green)}.target-result strong.open{color:var(--red)}.goal-head,.retirement-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.goal-track{margin:18px 0 8px;height:16px}.goal-track i{background:linear-gradient(90deg,#4671a8,#4d9475)}.structure-row{display:grid;grid-template-columns:140px 1fr 180px;gap:12px;align-items:center;margin:12px 0}.structure-row>div{height:9px;background:#edf1f4;border-radius:999px;overflow:hidden}.structure-row i{display:block;height:100%;background:#4671a8;border-radius:inherit}.structure-row strong{text-align:right}.structure-row small{color:var(--muted)}.bridge{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.status{border-radius:14px;padding:16px;background:#fff2df;border:1px solid #efd6a9}.status.achieved{background:#e8f4ee;border-color:#bfddcf}.status strong{display:block;font-size:21px}.retirement-grid{grid-template-columns:repeat(4,1fr);margin:16px 0}.solution{padding:14px;border-left:4px solid var(--blue);background:#f1f5f9}.goals{display:flex;flex-wrap:wrap;gap:8px}.goals span{padding:7px 11px;border-radius:999px;background:#e8eef5;font-weight:700}.goals .empty{font-weight:400;color:var(--muted)}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}td small{display:block;color:var(--muted)}footer{margin-top:18px;color:var(--muted);font-size:12px}.print{border:0;border-radius:10px;background:#fff;color:var(--blue);padding:10px 14px;font-weight:800;cursor:pointer}@media(max-width:900px){.formula-grid{grid-template-columns:repeat(2,1fr)}.horizons{grid-template-columns:1fr}}@media(max-width:800px){.page{padding:14px}.hero{align-items:start;flex-direction:column}.meta{text-align:left}.grid,.kpis{grid-template-columns:1fr}.goal-head,.retirement-grid,.target-grid{grid-template-columns:1fr}.target-metric{border-right:0;border-bottom:1px solid var(--line);padding:0 0 10px}.structure-row{grid-template-columns:1fr}.structure-row strong{text-align:left}.bridge,.formula-intro{align-items:flex-start;flex-direction:column}}@media(max-width:560px){.formula-grid{grid-template-columns:1fr}.formula-meta{flex-direction:column}.formula-meta small{text-align:left}}@media print{body{background:#fff}.page{max-width:none;padding:0}.print{display:none}.card{box-shadow:none;break-inside:avoid}.hero,.formula-heading>span,.formula-track i,.formula-track b,.saving-target-track i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style><style>
+.household-color{border-radius:3px;display:inline-block;height:11px;margin-right:8px;vertical-align:-1px;width:11px}.horizon{background:#fff}.formula-grid{grid-template-columns:repeat(3,1fr)}.formula-card{border-top:5px solid var(--ffg-color)}.formula-card.attention{border-top-color:var(--ffg-color)}.formula-card.savings{background:#f4f8f2;grid-column:1/-1}.formula-savings{border-top:1px solid #cddbc8;margin-top:14px;padding-top:14px}.formula-savings>strong{display:block;margin-bottom:10px}@media(max-width:900px){.formula-grid{grid-template-columns:1fr}.formula-card.savings{grid-column:auto}}@media print{.household-color,.formula-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><main class="page"><header class="hero"><div><p class="eyebrow">3D - Finanzplaner · Persönliche Finanzübersicht</p><h1>${escapeHtml(model.customerName)}</h1><p>${escapeHtml(model.customerMeta)}</p></div><div class="meta"><button class="print" onclick="window.print()">Drucken / als PDF</button><p>${escapeHtml(snapshotLabel)}<br>${escapeHtml(reportDate)}</p></div></header>
 <section class="grid kpis"><article class="card kpi"><span>Nettoeinkommen</span><strong>${money(model.household.monthlyNetIncome,true)}</strong><small>pro Monat</small></article><article class="card kpi"><span>Haushaltsausgaben</span><strong>${money(model.household.monthlyExpenses,true)}</strong><small>ohne Sparen</small></article><article class="card kpi"><span>Monatliches Sparen</span><strong>${money(model.household.monthlySavings,true)}</strong><small>kurz-, mittel- und langfristig</small></article><article class="card kpi"><span>Frei verfügbar</span><strong class="${model.primary.monthlyFree >= 0 ? "positive" : "negative"}">${money(model.primary.monthlyFree,true)}</strong><small>nach Ausgaben und Sparen</small></article><article class="card kpi"><span>Bruttovermögen</span><strong>${money(model.primary.grossAssets)}</strong></article><article class="card kpi"><span>Nettovermögen</span><strong class="${model.primary.netWorth >= 0 ? "positive" : "negative"}">${money(model.primary.netWorth)}</strong><small>nach ${money(model.primary.liabilities)} Krediten</small></article></section>
-<section class="grid"><article class="card"><p class="eyebrow">Haushaltsübersicht</p><h2>Monatlicher Haushalt</h2><table class="household-table"><tbody><tr><td>Nettoeinkommen</td><td><strong>${money(model.household.monthlyNetIncome,true)}</strong></td></tr>${householdTableRows}<tr class="total"><td>Gesamtausgaben</td><td>${money(model.household.monthlyExpenses,true)}</td></tr><tr class="surplus"><td>Überschuss vor Sparen</td><td>${money(model.household.monthlySurplusBeforeSaving,true)}</td></tr></tbody></table></article><article class="card"><p class="eyebrow">Monatliches Sparen</p><h2>Kurz-, mittel- und langfristig</h2><div class="horizons">${savingsCards}</div></article></section>
+<section class="card" style="margin-top:18px"><p class="eyebrow">Haushaltsübersicht</p><h2>Monatlicher Haushalt</h2><table class="household-table"><tbody><tr><td><i class="household-color" style="background:#315e8d"></i>Nettoeinkommen</td><td><strong>${money(model.household.monthlyNetIncome,true)}</strong></td></tr>${householdTableRows}<tr class="total"><td>Gesamtausgaben</td><td>${money(model.household.monthlyExpenses,true)}</td></tr><tr class="surplus"><td>Überschuss vor Sparen</td><td>${money(model.household.monthlySurplusBeforeSaving,true)}</td></tr></tbody></table></section>
 <section class="card" style="margin-top:18px"><div class="formula-intro"><div><p class="eyebrow">Haushaltsstruktur</p><h2>Formel zum finanziellen Glück</h2></div><p>Die vier Richtwerte zeigen auf einen Blick, wie das Nettoeinkommen verteilt ist. Sie sind eine Gesprächsorientierung und keine starre Vorgabe.</p></div><div class="formula-grid">${formulaCards}</div></section>
 <section class="grid"><article class="card"><p class="eyebrow">Sparziel</p><h2>Zwei Drittel des Überschusses</h2><div class="target-grid"><div class="target-metric"><span>Überschuss vor Sparen</span><strong>${money(model.household.monthlySurplusBeforeSaving,true)}</strong></div><div class="target-metric"><span>Sparziel · 2/3 vom Überschuss</span><strong>${money(model.household.monthlySavingTarget,true)}</strong></div><div class="target-metric"><span>Aktuell angelegt</span><strong>${money(model.household.monthlySavings,true)}</strong></div></div><div class="saving-target-track"><i style="width:${savingTargetWidth}%"></i></div><div class="target-result"><span>${percent(model.household.savingTargetProgress)} des Sparziels erreicht</span><strong class="${savingTargetReached ? "reached" : "open"}">${savingTargetReached ? "Sparziel erreicht" : `${money(model.household.monthlySavingTargetGap,true)} monatlich bis zum Sparziel`}</strong></div></article><article class="card"><p class="eyebrow">Vermögensziel</p><h2>Fortschritt</h2>${goalBlock}</article></section>
 <section class="grid"><article class="card"><p class="eyebrow">Vermögen</p><h2>Struktur</h2>${structure}<div class="bridge"><span>Brutto <strong>${money(model.wealth.grossAssets)}</strong></span><span>Kredite <strong class="negative">${money(model.wealth.liabilities)}</strong></span><span>Netto <strong>${money(model.wealth.netWorth)}</strong></span></div></article><article class="card"><p class="eyebrow">Ruhestandsplanung</p><h2>Wunschbudget und Lücke</h2><div class="status ${targetCovered ? "achieved" : ""}"><span>${targetCovered ? "Wunschbudget voraussichtlich erreichbar" : "Planungslücke erkannt"}</span><strong>${targetCovered ? `${money(retirement.sustainableMonthlyBudget,true)} tragfähig` : `${money(retirement.monthlyGap,true)} monatliche Lücke`}</strong><small>${percent(retirement.coverage)} Kapitaldeckung</small></div><div class="retirement-grid"><div><span>Wunschbudget</span><strong>${money(retirement.desiredMonthlyBudget,true)}</strong></div><div><span>Spätere Einnahmen</span><strong>${money(retirement.independentIncome,true)}</strong></div><div><span>Benötigte Entnahme</span><strong>${money(retirement.desiredWithdrawal,true)}</strong></div><div><span>Zielkapital</span><strong>${money(retirement.requiredCapital)}</strong></div></div><div class="solution">${targetCovered ? `Voraussichtlicher Kapitalpuffer: <strong>${money(Math.max(0, retirement.availableCapital-retirement.requiredCapital))}</strong>.` : `Lückenschluss: heute <strong>${money(solution.additionalOneTimeNeededNow||0)}</strong> zusätzlich oder <strong>${solution.additionalMonthlyNeeded == null ? "nicht berechenbar" : `${money(solution.additionalMonthlyNeeded,true)} monatlich`}</strong>.`}</div></article></section>
