@@ -115,6 +115,10 @@ export function calculateBalance(plan) {
   };
 }
 
+function normalizedLabel(value) {
+  return String(value || "").trim().toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 export function calculateCashflow(plan) {
   const lines = plan.incomeExpense?.lines || [];
   const monthly = MONTH_NAMES.map((month, monthIndex) => {
@@ -415,10 +419,6 @@ function assetCashflowAtMonth(asset, monthOffset, start, ignoreExpiry) {
     return grossRent - operatingCosts;
   }
   return Number(asset.monthlyCashflow || 0);
-}
-
-function normalizedLabel(value) {
-  return String(value || "").trim().toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function assetContributionAtMonth(plan, asset, calendarMonth) {

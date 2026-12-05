@@ -196,11 +196,33 @@ export function analyzeHousehold(lines = [], options = {}) {
   return { monthly, annual, categories: categoryEntries };
 }
 
-export function analyzeSavingsAllocation(lines = []) {
+function normalizedSavingsLabel(value) {
+  return String(value || "").trim().toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function savingsHorizonForAsset(asset) {
+  if (asset.type === "liquidity") return "short";
+  if (asset.type === "pension") return "long";
+  return "medium";
+}
+
+function savingsCategoryForAsset(asset) {
+  return ({ liquidity: "Liquidität", security: "Wertpapiere", preciousMetal: "Edelmetalle & Sachwerte", crypto: "Kryptoanlagen", participation: "Beteiligungen", pension: "Altersvorsorge" })[asset.type] || "Sonstige Anlagen";
+}
+
+function savingsLineMatchesAsset(line, asset) {
+  if (line.assetId && line.assetId === asset.id) return true;
+  const lineLabel = normalizedSavingsLabel(line.label);
+  return Boolean(lineLabel && lineLabel === normalizedSavingsLabel(asset.label));
+}
+
+export function analyzeSavingsAllocation(lines = [], assets = []) {
   const horizonEntries = SAVINGS_HORIZONS.map((horizon) => ({ ...horizon, plan: 0, actual: 0, categories: new Map() }));
   const horizonMap = new Map(horizonEntries.map((entry) => [entry.id, entry]));
+  const contributionAssets = assets.filter((asset) => asset.type !== "property" && asset.monthlyContribution != null && asset.monthlyContribution !== "");
 
   for (const line of lines.filter((entry) => entry.kind === "savings")) {
+    if (contributionAssets.some((asset) => savingsLineMatchesAsset(line, asset))) continue;
     const horizon = horizonMap.get(savingsHorizonForLine(line)) || horizonMap.get("medium");
     const template = getHouseholdTemplate(line.householdTemplateId);
     const category = template?.group || line.group || "Sonstiges";
@@ -209,6 +231,15 @@ export function analyzeSavingsAllocation(lines = []) {
     horizon.plan += plan;
     horizon.actual += actual;
     horizon.categories.set(category, roundMoney((horizon.categories.get(category) || 0) + plan));
+  }
+
+  for (const asset of contributionAssets) {
+    const horizon = horizonMap.get(savingsHorizonForAsset(asset)) || horizonMap.get("medium");
+    const annualContribution = roundMoney(Math.max(0, numberValue(asset.monthlyContribution)) * 12);
+    const category = savingsCategoryForAsset(asset);
+    horizon.plan += annualContribution;
+    horizon.actual += annualContribution;
+    horizon.categories.set(category, roundMoney((horizon.categories.get(category) || 0) + annualContribution));
   }
 
   const planTotal = roundMoney(horizonEntries.reduce((total, entry) => total + entry.plan, 0));

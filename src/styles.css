@@ -72,10 +72,37 @@ main { max-width: 1220px; margin: 0 auto; padding: 12px 24px 56px; }
 .card-grid.compact { margin: 18px 0; }
 .two-column { grid-template-columns: 1fr 1.35fr; }
 .asset-credit-stack { grid-template-columns: minmax(0, 1fr); }
-.asset-credit-stack > .panel { margin-bottom: 0; min-width: 0; }
-.asset-credit-stack .asset-add-form, .asset-credit-stack .loan-add-form { grid-template-columns: minmax(190px, 1.35fr) minmax(150px, 1fr) minmax(120px, .7fr) minmax(120px, .7fr) auto; }
-.asset-credit-stack table { min-width: 920px; }
-.asset-credit-stack .loan-add-form + .table-scroll table { min-width: 760px; }
+.asset-ledger-stack { display: grid; gap: 16px; }
+.asset-ledger-stack > .panel { margin-bottom: 0; min-width: 0; }
+.asset-ledger-group { --ledger-accent: #7890aa; --ledger-soft: #edf3f8; overflow: hidden; padding: 0; }
+.asset-ledger-group .panel-heading { border-bottom: 6px solid var(--ledger-accent); margin: 0; padding: 14px 16px 12px; }
+.asset-ledger-group .panel-heading h2 { font-size: 1.08rem; }
+.asset-ledger-group .panel-heading .panel-lead { font-size: .73rem; margin-top: 3px; }
+.asset-ledger-group .panel-heading button { background: #24384f; font-size: .78rem; padding: 8px 12px; }
+.asset-ledger-group.tone-credit { --ledger-accent: #d84a55; --ledger-soft: #fbecee; }
+.asset-ledger-group.tone-liquidity { --ledger-accent: #9dcbd9; --ledger-soft: #edf7fa; }
+.asset-ledger-group.tone-security { --ledger-accent: #31627f; --ledger-soft: #eaf1f5; }
+.asset-ledger-group.tone-alternative { --ledger-accent: #f0cc56; --ledger-soft: #fff9e6; }
+.asset-ledger-group.tone-property { --ledger-accent: #76a95c; --ledger-soft: #eff7eb; }
+.asset-ledger-group.tone-pension { --ledger-accent: #7d68a5; --ledger-soft: #f1eef7; }
+.ledger-scroll { padding: 0 10px 10px; }
+.asset-ledger-group table { min-width: 1180px; table-layout: auto; }
+.asset-ledger-group[data-asset-ledger="loans"] table { min-width: 1440px; }
+.asset-ledger-group thead th { background: var(--ledger-soft); border-right: 1px solid #dfe6ed; font-size: .73rem; padding: 8px; position: static; text-align: center; }
+.asset-ledger-group tbody tr:nth-child(even) { background: #fafbfd; }
+.asset-ledger-group td { border-right: 1px solid #edf1f5; padding: 4px 6px; }
+.asset-ledger-group td input, .asset-ledger-group td select { background: transparent; border-color: transparent; border-radius: 5px; font-size: .76rem; min-width: 112px; padding: 6px; }
+.asset-ledger-group td input:hover, .asset-ledger-group td select:hover { background: white; border-color: #cbd7e5; }
+.asset-ledger-group td input:focus, .asset-ledger-group td select:focus { background: white; border-color: #1f63c6; box-shadow: 0 0 0 2px rgba(31, 99, 198, .12); outline: 0; }
+.asset-ledger-group input[type="date"] { min-width: 130px; }
+.ledger-cell-stack { display: grid; gap: 2px; min-width: 165px; }
+.ledger-cell-stack input + input, .ledger-cell-stack input + select { color: #64748b; font-size: .68rem; }
+.ledger-actions { flex-wrap: nowrap; }
+.ledger-actions .secondary { font-size: .7rem; padding: 6px 8px; }
+.ledger-calculated, .ledger-money { color: #334155; font-size: .76rem; font-weight: 750; text-align: center; }
+.ledger-empty td { color: #7a8796; font-size: .78rem; padding: 14px; text-align: center; }
+.asset-ledger-group tfoot td { background: #e9edf2; border-top: 2px solid #c7d0da; color: #26384b; font-size: .78rem; font-weight: 850; text-align: right; }
+.asset-ledger-group tfoot td:first-child { text-align: right; }
 .summary-grid { grid-template-columns: repeat(4, 1fr); }
 .form-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
 .option-strip { align-items: end; background: #f7f9fc; border: 1px solid #e3eaf3; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0; padding: 12px; }
@@ -919,10 +946,8 @@ button.danger-quiet:hover, .danger-quiet:hover { background: #ffe3df; color: #7f
 @media (max-width: 1100px) { .household-quick-line { grid-template-columns: auto minmax(180px, 1fr) minmax(135px, .7fr) minmax(135px, .7fr); } .household-quick-line-actions { grid-column: 2 / -1; justify-content: flex-end; } }
 @media (max-width: 720px) { .household-quick-editor-heading { align-items: flex-start; flex-direction: column; gap: 5px; } .household-quick-editor-heading > p { text-align: left; } .household-quick-line { align-items: stretch; grid-template-columns: auto 1fr; } .household-quick-amount, .household-quick-frequency, .household-quick-custom, .household-quick-line-actions { grid-column: 2; } .household-quick-line-actions { justify-content: flex-start; } }
 @media (max-width: 920px) { .analysis-detail-grid { grid-template-columns: 1fr; } }
-@media (max-width: 920px) { .asset-credit-stack .asset-add-form, .asset-credit-stack .loan-add-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 920px) { .phase-time-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .phase-marker-explanation { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .phase-time-summary { flex-direction: column; } .phase-time-summary strong { text-align: left; } .phase-time-controls { grid-template-columns: 1fr; } .tracking-series-card { padding: 16px 14px 12px; } }
-@media (max-width: 640px) { .asset-credit-stack .asset-add-form, .asset-credit-stack .loan-add-form { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .fid-mini-scale { display: none; } }
 @media (max-width: 920px) { .module-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .module-kpi-strip > div:nth-child(2) { border-right: 0; } .module-kpi-strip > div:nth-child(-n+2) { border-bottom: 1px solid #e2e8f0; } .module-visual-grid, .analysis-overview-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .module-kpi-strip, .savings-goal-grid, .risk-summary-cards .card { grid-template-columns: 1fr; } .risk-summary-cards .card h3 { grid-column: auto; } .module-kpi-strip > div, .module-kpi-strip > div:nth-child(2) { border-bottom: 1px solid #e2e8f0; border-right: 0; } .module-kpi-strip > div:last-child { border-bottom: 0; } .signed-bar-chart { --signed-label: 1fr; --signed-value: 1fr; } .signed-bar-scale { display: none; } .signed-bar-row { grid-template-columns: 1fr; gap: 5px; } .signed-bar-row > strong { text-align: left; } .household-entry-disclosure > summary, .settings-disclosure > summary { align-items: flex-start; flex-direction: column; } }
