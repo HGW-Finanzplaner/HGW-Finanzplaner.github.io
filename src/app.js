@@ -15,7 +15,7 @@ const migrationKey = "finanzplanung-prototype-indexeddb-migrated";
 const dataStore = createFinanceDataStore();
 const typeLabels = { activeIncome: "Aktive Einnahmen", passiveIncome: "Passive Einnahmen", pensionIncome: "Renten", privateExpense: "Private Ausgaben", savings: "Sparen", objectExpense: "Objektaufwand", businessExpense: "Geschäftliche Ausgaben", depreciation: "Abschreibung", taxReserve: "Steuer-Rücklage" };
 const assetLabels = { liquidity: "Liquidität", property: "Immobilie", security: "Wertpapier", crypto: "Krypto", preciousMetal: "Edelmetall", pension: "Private Rente", participation: "Beteiligung" };
-const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", overview: "Finanzübersicht", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunftsplaner", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "FID & Szenarien", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Datensicherung", exports: "Exporte" };
+const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", overview: "Finanzübersicht", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunft & FID", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "Zukunft & FID", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Datensicherung", exports: "Exporte" };
 const autoRecalculationInputs = new Set(["withdrawal-mode", "desired-monthly-budget", "protected-liquidity-reserve", "withdrawal-years", "withdrawal-interest-rate", "one-time-fresh-money", "monthly-fresh-money", "forecast-year", "forecast-include-properties", "forecast-show-blue", "forecast-show-red", "forecast-show-table", "forecast-ignore-rent-expiry", "pension-entry-age", "pension-monthly-income", "fixed-pension-income", "pension-monthly-contribution", "savings-target-rate", "savings-target-amount", "tax-rate", "monthly-depreciation", "option-show-euro", "option-show-zero", "option-show-hints", "option-show-shares", "option-font-scale", "risk-death-years", "risk-additional-death", "risk-disability-percent", "risk-disability-minimum", "risk-include-debt", "risk-offset-assets"]);
 const incomeKinds = Object.keys(typeLabels);
 const assetTypes = Object.keys(assetLabels);
@@ -3460,7 +3460,16 @@ function handleInput(event) {
   if (changesPlan) scheduleDraftSave();
 }
 
-function activateTab(tabName) { document.querySelectorAll("[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === tabName)); document.querySelectorAll("[data-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === tabName)); setText("active-module-title", moduleLabels[tabName] || "Finanzplanung"); }
+function activateTab(tabName) {
+  document.querySelectorAll("[data-tab]").forEach((button) => {
+    const navigationTarget = tabName === "simulation" && button.closest("nav[aria-label='Module']") ? "forecast" : tabName;
+    const active = button.dataset.tab === navigationTarget;
+    button.classList.toggle("active", active);
+    if (button.closest("nav")) button.setAttribute?.("aria-current", active ? "page" : "false");
+  });
+  document.querySelectorAll("[data-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === tabName));
+  setText("active-module-title", moduleLabels[tabName] || "Finanzplanung");
+}
 
 function bindEvents() {
   window.addEventListener("unhandledrejection", (event) => {

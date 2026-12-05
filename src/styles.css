@@ -55,14 +55,18 @@ main { max-width: 1220px; margin: 0 auto; padding: 12px 24px 56px; }
 .icon-action > strong { font-size: .74rem; }
 .visually-hidden { height: 1px !important; margin: -1px !important; overflow: hidden !important; padding: 0 !important; position: absolute !important; width: 1px !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
 .menu-drawer-backdrop { background: rgba(14, 32, 58, .42); inset: 0; position: fixed; z-index: 45; }
-.menu-drawer-panel { background: white; border-right: 1px solid #cbd7e5; box-shadow: 12px 0 32px rgba(14, 32, 58, .18); height: 100%; max-width: 390px; overflow: auto; padding: 22px; width: min(90vw, 390px); }
-.menu-drawer-panel .panel-heading { align-items: flex-start; }
-.menu-drawer-status { background: #f7f9fc; border: 1px solid #e3eaf3; border-radius: 10px; display: flex; justify-content: space-between; margin-bottom: 16px; padding: 12px; }
-.menu-drawer-status span { color: #3f8d4c; font-size: .82rem; font-weight: 700; }
-.drawer-navigation.tabs.grouped-tabs { display: grid; margin: 0; }
-.drawer-navigation .tab-group { background: transparent; border: 0; padding: 0; }
-.drawer-navigation .tab-group-buttons { display: grid; gap: 5px; }
-.drawer-navigation .tab-group-buttons button { justify-content: flex-start; text-align: left; width: 100%; }
+.menu-drawer-panel { background: white; border-right: 1px solid #cbd7e5; box-shadow: 12px 0 32px rgba(14, 32, 58, .18); height: 100%; max-width: 430px; overflow: auto; padding: 14px; width: min(94vw, 430px); }
+.menu-drawer-panel .panel-heading { align-items: flex-start; margin-bottom: 8px; }
+.menu-drawer-panel .panel-heading h2 { font-size: 1.15rem; }
+.menu-drawer-panel .panel-lead { font-size: .72rem; margin: 3px 0 0; }
+.menu-drawer-status { align-items: center; background: #f7f9fc; border: 1px solid #e3eaf3; border-radius: 9px; display: flex; gap: 8px; justify-content: space-between; margin-bottom: 8px; padding: 7px 9px; }
+.menu-drawer-status strong, .menu-drawer-status span { font-size: .68rem; }
+.menu-drawer-status span { color: #3f8d4c; font-weight: 700; }
+.drawer-navigation.tabs.grouped-tabs { display: grid; gap: 7px; margin: 0; }
+.drawer-navigation .tab-group { background: transparent; border: 0; gap: 4px; padding: 0; }
+.drawer-navigation .tab-group > strong { font-size: .62rem; }
+.drawer-navigation .tab-group-buttons { display: grid; gap: 5px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.drawer-navigation .tab-group-buttons button { font-size: .73rem; justify-content: flex-start; line-height: 1.15; min-height: 35px; padding: 7px 9px; text-align: left; white-space: normal; width: 100%; }
 .toolbar-actions, .export-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .card-grid { grid-template-columns: repeat(4, 1fr); margin-bottom: 22px; }
 .card-grid.compact { margin: 18px 0; }
@@ -118,6 +122,12 @@ header .eyebrow { color: #9db8d8; }
 .tab-group-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
 .tabs button { background: #e8eef7; border-color: #d4deeb; color: #29476e; }
 .tabs button.active { background: #1f63c6; border-color: #1f63c6; color: white; }
+.planning-view-tabs { background: #eaf0f6; border: 1px solid #d2deea; border-radius: 13px; display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; padding: 6px; }
+.planning-view-tabs button { align-items: flex-start; background: transparent; border-color: transparent; color: #405b78; display: flex; flex-direction: column; min-height: 54px; padding: 8px 12px; text-align: left; }
+.planning-view-tabs button strong { font-size: .82rem; }
+.planning-view-tabs button small { color: #708197; font-size: .68rem; font-weight: 500; margin-top: 2px; }
+.planning-view-tabs button.active { background: white; border-color: #bfcfdf; box-shadow: 0 3px 10px rgba(35, 67, 101, .09); color: #1f5ea8; }
+.planning-view-tabs button.active small { color: #60758d; }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 .calculation-warnings { align-items: center; background: #fff7df; border: 1px solid #e8c86c; border-radius: 10px; color: #624c13; display: grid; gap: 5px 12px; grid-template-columns: auto 1fr auto; margin: 0 0 12px; padding: 9px 12px; }
