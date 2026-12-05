@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.0";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.0";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.0";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.0";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.0";
-import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.0";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.0";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.0";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.1";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.1";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.1";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.1";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.1";
+import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.1";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.1";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.1";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -15,6 +15,7 @@ const migrationKey = "finanzplanung-prototype-indexeddb-migrated";
 const dataStore = createFinanceDataStore();
 const typeLabels = { activeIncome: "Aktive Einnahmen", passiveIncome: "Passive Einnahmen", pensionIncome: "Renten", privateExpense: "Private Ausgaben", savings: "Sparen", objectExpense: "Objektaufwand", businessExpense: "Geschäftliche Ausgaben", depreciation: "Abschreibung", taxReserve: "Steuer-Rücklage" };
 const assetLabels = { liquidity: "Liquidität", property: "Immobilie", security: "Wertpapier", crypto: "Krypto", preciousMetal: "Edelmetall", pension: "Private Rente", participation: "Beteiligung" };
+const assetDistributionColors = { property: "#a6c99b", liquidity: "#c6dce8", security: "#5d8fb0", crypto: "#dba754", preciousMetal: "#e2c05a", pension: "#7aa88d", participation: "#46515d" };
 const assetLedgerGroups = [
   { id: "liquidity", types: ["liquidity"] },
   { id: "securities", types: ["security"] },
@@ -22,7 +23,7 @@ const assetLedgerGroups = [
   { id: "properties", types: ["property"] },
   { id: "retirement", types: ["pension"] }
 ];
-const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", overview: "Finanzübersicht", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunft & FID", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "Zukunft & FID", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Datensicherung", exports: "Exporte" };
+const moduleLabels = { customers: "Meine Kunden", dashboard: "Dashboard", savings: "Sparen", liquidity: "Liquidität & Kredite", risk: "Risiko & Versicherungen", properties: "Immobilien", tracking: "Vermögenstracking", forecast: "Zukunft & FID", income: "Einnahmen & Ausgaben", analysis: "Analyse", assets: "Vermögen & Kredite", simulation: "Zukunft & FID", customer: "Kundendaten", notes: "Alarme & Notizen", access: "Zugriff & Datensicherung", exports: "Exporte" };
 const autoRecalculationInputs = new Set(["withdrawal-mode", "desired-monthly-budget", "protected-liquidity-reserve", "withdrawal-years", "withdrawal-interest-rate", "one-time-fresh-money", "monthly-fresh-money", "forecast-year", "forecast-include-properties", "forecast-show-blue", "forecast-show-red", "forecast-show-table", "forecast-ignore-rent-expiry", "pension-entry-age", "pension-monthly-income", "fixed-pension-income", "pension-monthly-contribution", "savings-target-rate", "savings-target-amount", "tax-rate", "monthly-depreciation", "option-show-euro", "option-show-zero", "option-show-hints", "option-show-shares", "option-font-scale", "risk-death-years", "risk-additional-death", "risk-disability-percent", "risk-disability-minimum", "risk-include-debt", "risk-offset-assets"]);
 const incomeKinds = Object.keys(typeLabels);
 const assetTypes = Object.keys(assetLabels);
@@ -442,48 +443,70 @@ function signedBarChart(rows, { ariaLabel = "Gegenüberstellung positiver und ne
   return `<div class="signed-bar-chart ${compact ? "compact" : ""}" role="img" aria-label="${escapeHtml(ariaLabel)}">${scale}${bars}</div>`;
 }
 
+function fidScoreSnapshot() {
+  const configured = currentResult.forecast.fidComponents?.filter((component) => component.enabled).map((component) => ({ label: component.label, value: Number(component.value || 0), kind: Number(component.value || 0) < 0 ? "negative" : "positive" })) || [];
+  const components = configured.length ? configured : [
+    { label: "Aus Vermögen", value: Number(currentResult.forecast.monthlyWithdrawal || 0), kind: "positive" },
+    { label: "CF. Immobilien", value: Number(currentResult.properties.propertyCashflow || 0), kind: "positive" },
+    { label: "Ausgaben", value: -Number(currentResult.cashflow.privateExpenses || 0), kind: "negative" }
+  ];
+  const positive = components.filter((component) => component.value > 0).reduce((total, component) => total + component.value, 0);
+  const negative = Math.abs(components.filter((component) => component.value < 0).reduce((total, component) => total + component.value, 0));
+  return { components, coverage: negative ? (positive / negative) * 100 : 100 };
+}
+
+function renderFidScoreSummary(ringId, coverageId, gapId, statusId) {
+  const ring = document.getElementById(ringId);
+  if (!ring) return;
+  const { coverage } = fidScoreSnapshot();
+  const boundedCoverage = Math.min(100, Math.max(0, coverage));
+  const covered = currentResult.forecast.fidRaw >= 0;
+  ring.style.background = `conic-gradient(${covered ? "#3f8d4c" : "#d39a20"} 0 ${boundedCoverage}%, #e4eaf1 ${boundedCoverage}% 100%)`;
+  setText(coverageId, `${Math.round(coverage)} %`);
+  setText(gapId, covered ? `Überschuss ${formatEuro(currentResult.forecast.fidRaw, true)}` : `Monatliche Lücke ${formatEuro(Math.abs(currentResult.forecast.fidRaw), true)}`);
+  const status = document.getElementById(statusId);
+  if (status) {
+    status.textContent = covered ? "Ziel rechnerisch gedeckt" : "Ziel noch nicht gedeckt";
+    status.className = `fid-status-pill ${covered ? "covered" : "gap"}`;
+  }
+}
+
+function futureDistributionSnapshot() {
+  const distribution = Object.entries(currentResult.forecast.categoriesAtFreedom || currentResult.forecast.categoriesAtEnd || currentResult.balance.byType)
+    .filter(([, value]) => Number(value || 0) > 0)
+    .map(([type, value]) => ({ type, value: Number(value) }));
+  const grossTotal = distribution.reduce((total, entry) => total + entry.value, 0);
+  const freedomRow = currentResult.forecast.phaseMonthly?.[currentResult.forecast.freedomMonth] || currentResult.forecast.monthly.at(-1);
+  const liabilities = Number(freedomRow?.liabilities || 0);
+  return { distribution, grossTotal, liabilities, netWorth: grossTotal + liabilities };
+}
+
+function renderFutureDistributionTargets(donutId, distributionId) {
+  const donut = document.getElementById(donutId);
+  const target = document.getElementById(distributionId);
+  if (!donut || !target) return;
+  const { distribution, grossTotal, liabilities, netWorth } = futureDistributionSnapshot();
+  let gradientOffset = 0;
+  const gradientParts = distribution.map((entry) => {
+    const start = gradientOffset;
+    gradientOffset += grossTotal ? (entry.value / grossTotal) * 100 : 0;
+    return `${assetDistributionColors[entry.type] || "#94a3b8"} ${start}% ${gradientOffset}%`;
+  });
+  donut.style.background = `conic-gradient(${gradientParts.join(",") || "#e7edf5 0 100%"})`;
+  const total = donut.querySelector("strong");
+  if (total) total.textContent = formatEuro(netWorth);
+  const rows = distribution.map((entry) => `<div class="distribution-row"><span><i style="background:${assetDistributionColors[entry.type] || "#94a3b8"}"></i>${escapeHtml(assetLabels[entry.type] || entry.type)}</span><b>${formatPercent(grossTotal ? (entry.value / grossTotal) * 100 : 0)} ${formatEuro(entry.value)}</b></div>`).join("");
+  target.innerHTML = (rows || "<p>Keine Verteilung vorhanden</p>") + `<div class="metric-list-row"><span>Abzüge Kredite</span><b class="negative-value">${formatEuro(liabilities)}</b></div>`;
+}
+
 function renderDashboard() {
-  setText("gross-assets", formatEuro(currentResult.balance.grossAssets));
-  setText("net-worth", formatEuro(currentResult.balance.netWorth));
-  setText("average-cashflow", formatEuro(currentResult.cashflow.averageCashflow));
-  setText("fid-raw", formatEuro(currentResult.forecast.fidRaw, true));
-  setText("forecast-net-worth", formatEuro(currentResult.forecast.startNetWorth));
-  setText("withdrawal", formatEuro(currentResult.forecast.selectedMonthlyWithdrawal ?? currentResult.forecast.monthlyWithdrawal, true));
-  setText("available-capital", formatEuro(currentResult.forecast.availableCapital));
-  setText("annual-income", formatEuro(currentResult.cashflow.annual.grossIncome));
-  setText("annual-cashflow", formatEuro(currentResult.cashflow.annual.cashflow));
-  setText("annual-cashflow", formatEuro(currentResult.cashflow.annual.cashflow));
-  setText("dashboard-savings-rate", formatPercent(currentResult.savings.savingsRate));
-  setText("liquidity-total", formatEuro(currentResult.liquidity.liquidityTotal));
-  setText("property-value", formatEuro(currentResult.properties.propertyValue));
-  setText("credit-payment", formatEuro(currentResult.liquidity.monthlyCreditPayment));
   setText("customer-name", currentPlan.customer.displayName);
   setText("version-id", `${currentPlan.caseVersionId} · Version ${currentPlan.versionNumber}`);
   setText("status", statusMessage);
-  const dashboardPanel = document.querySelector('[data-panel="dashboard"]');
-  if (!document.getElementById("dashboard-insights")) dashboardPanel.querySelector(".card-grid").insertAdjacentHTML("afterend", `<div class="dashboard-insights" id="dashboard-insights"><section class="panel inset"><div class="panel-heading"><div><p class="eyebrow">FID-Übersicht</p><h3>Monatlicher Netto-Cashflow</h3></div><button class="secondary" data-tab="simulation">Details</button></div><div class="fid-mini" id="dashboard-fid"></div></section><section class="panel inset"><div class="panel-heading"><div><p class="eyebrow">Vermögensverteilung</p><h3>Aktueller Bestand</h3></div><button class="secondary" data-tab="analysis">Analyse</button></div><div id="dashboard-distribution"></div></section><section class="panel inset"><div class="panel-heading"><div><p class="eyebrow">Abzüge</p><h3>Verbindlichkeiten</h3></div><button class="secondary" data-tab="liquidity">Öffnen</button></div><div class="dashboard-deduction" id="dashboard-deductions"></div></section></div>`);
-  const fidComponents = currentResult.forecast.fidComponents.filter((component) => component.enabled).map((component) => [component.label, component.value]);
-  const fidMaximum = Math.max(...fidComponents.map(([, value]) => Math.abs(value)), 1);
-  const fidScale = `<div class="fid-mini-scale"><span></span><div><small>${formatEuro(-fidMaximum)}</small><em>0</em><small>+${formatEuro(fidMaximum)}</small></div><span></span></div>`;
-  const fidRows = fidComponents.map(([label, value]) => {
-    const numericValue = Number(value || 0);
-    const direction = numericValue < 0 ? "negative" : "positive";
-    const width = numericValue === 0 ? 0 : Math.max(2, Math.round((Math.abs(numericValue) / fidMaximum) * 50));
-    return `<div class="fid-mini-row"><span>${label}</span><div class="fid-mini-track" role="img" aria-label="${escapeHtml(label)} ${escapeHtml(formatEuro(numericValue, true))}"><i class="fid-mini-bar ${direction}" style="width:${width}%"></i></div><b class="${direction === "negative" ? "negative-value" : "positive-value"}">${formatEuro(numericValue, true)}</b></div>`;
-  }).join("");
-  document.getElementById("dashboard-fid").innerHTML = fidScale + fidRows;
-  const distribution = Object.entries(currentResult.balance.byType).filter(([, value]) => Number(value || 0) > 0).sort(([, first], [, second]) => second - first);
-  document.getElementById("dashboard-distribution").innerHTML = distribution.map(([type, value]) => `<div class="metric-list-row"><span>${escapeHtml(assetLabels[type] || type)}</span><b>${formatEuro(value)} <small>${formatPercent(currentResult.balance.assetShares[type] || 0)}</small></b></div>`).join("") || "<p>Keine Vermögenswerte erfasst</p>";
-  document.getElementById("dashboard-deductions").innerHTML = `<div class="metric-list-row"><span>Kredite</span><b class="negative-value">${formatEuro(currentResult.balance.liabilities)}</b></div><div class="metric-list-row"><span>Nettovermögen</span><b>${formatEuro(currentResult.balance.netWorth)}</b></div>`;
-  const assetRows = currentPlan.assets.map((asset) => {
-    const share = currentResult.balance.assetShares[asset.type] || 0;
-    const shareCell = currentPlan.uiSettings.showShares === false ? "" : `<td>${formatPercent(share)}</td>`;
-    return `<tr><td>${escapeHtml(asset.label)}</td><td>${assetLabels[asset.type] || escapeHtml(asset.type)}</td><td>${formatEuro(asset.currentValue)}</td>${shareCell}</tr>`;
-  }).join("");
-  document.getElementById("dashboard-assets-body").innerHTML = assetRows || `<tr><td colspan="4">Keine Vermögenswerte erfasst</td></tr>`;
   const forecastChart = document.getElementById("forecast-chart");
-  forecastChart.classList.add("cashflow-chart-container");
-  forecastChart.innerHTML = dashboardCashflowChart(currentResult.cashflow.monthly);
+  if (forecastChart) forecastChart.innerHTML = dashboardCashflowChart(currentResult.cashflow.monthly);
+  renderFidScoreSummary("dashboard-fid-score-ring", "dashboard-fid-coverage", "dashboard-fid-gap", "dashboard-fid-status");
+  renderFutureDistributionTargets("dashboard-future-networth-donut", "dashboard-future-distribution");
 }
 
 function financialOverviewHousehold(plan, result, annualSavingsTotal = null) {
@@ -1333,21 +1356,7 @@ function renderTracking() {
 }
 
 function renderFutureDistribution() {
-  const distribution = Object.entries(currentResult.forecast.categoriesAtFreedom || currentResult.forecast.categoriesAtEnd || currentResult.balance.byType).filter(([, value]) => Number(value || 0) > 0).map(([type, value]) => ({ type, value: Number(value) }));
-  const distributionTotal = distribution.reduce((total, entry) => total + entry.value, 0);
-  const freedomRow = currentResult.forecast.phaseMonthly?.[currentResult.forecast.freedomMonth] || currentResult.forecast.monthly.at(-1);
-  const futureLiabilities = Number(freedomRow?.liabilities || 0);
-  const futureNetWorth = distributionTotal + futureLiabilities;
-  const colors = { property: "#a6c99b", liquidity: "#c6dce8", security: "#5d8fb0", crypto: "#dba754", preciousMetal: "#e2c05a", pension: "#7aa88d", participation: "#46515d" };
-  let gradientOffset = 0;
-  const gradientParts = distribution.map((entry) => { const start = gradientOffset; gradientOffset += distributionTotal ? (entry.value / distributionTotal) * 100 : 0; return (colors[entry.type] || "#94a3b8") + " " + start + "% " + gradientOffset + "%"; });
-  const donut = document.getElementById("future-networth-donut");
-  if (!donut) return;
-  donut.style.background = "conic-gradient(" + (gradientParts.join(",") || "#e7edf5 0 100%") + ")";
-  const total = donut.querySelector("strong");
-  if (total) total.textContent = formatEuro(futureNetWorth);
-  const distributionHtml = distribution.map((entry) => "<div class=\"distribution-row\"><span><i style=\"background:" + (colors[entry.type] || "#94a3b8") + "\"></i>" + (assetLabels[entry.type] || entry.type) + "</span><b>" + formatPercent(distributionTotal ? (entry.value / distributionTotal) * 100 : 0) + " " + formatEuro(entry.value) + "</b></div>").join("");
-  document.getElementById("future-distribution").innerHTML = (distributionHtml || "<p>Keine Verteilung vorhanden</p>") + "<div class=\"metric-list-row\"><span>Abzüge Kredite</span><b class=\"negative-value\">" + formatEuro(futureLiabilities) + "</b></div>";
+  renderFutureDistributionTargets("future-networth-donut", "future-distribution");
 }
 
 function phaseChartSvgLegacy(rows, mode, selectedIndex, currentAge) {
@@ -1639,36 +1648,11 @@ function renderForecast() {
 function renderSimulation() {
   const monthIndex = Math.min(11, Math.max(0, Number(currentPlan.forecastSettings.fidMonth || 0)));
   document.getElementById("fid-month").value = String(monthIndex);
-  const components = [
-    { label: "Aus Vermögen", value: currentResult.forecast.monthlyWithdrawal, kind: "positive" },
-    { label: "CF. Immobilien", value: currentResult.properties.propertyCashflow, kind: "positive" },
-    { label: "Ausgaben", value: -Number(currentResult.cashflow.privateExpenses || 0), kind: "negative" }
-  ];
-  if (currentResult.forecast.fidComponents) {
-    components.length = 0;
-    currentResult.forecast.fidComponents.filter((component) => component.enabled).forEach((component) => components.push({ label: component.label, value: component.value, kind: component.value < 0 ? "negative" : "positive" }));
-  }
-  const maximum = Math.max(...components.map((component) => Math.abs(component.value)), 1);
-  const positiveFid = components.filter((component) => component.value > 0).reduce((total, component) => total + Number(component.value || 0), 0);
-  const negativeFid = Math.abs(components.filter((component) => component.value < 0).reduce((total, component) => total + Number(component.value || 0), 0));
-  const fidCoverage = negativeFid ? (positiveFid / negativeFid) * 100 : 100;
-  const fidRing = document.getElementById("fid-score-ring");
-  fidRing.style.background = `conic-gradient(${currentResult.forecast.fidRaw >= 0 ? "#3f8d4c" : "#d39a20"} 0 ${Math.min(100, Math.max(0, fidCoverage))}%, #e4eaf1 ${Math.min(100, Math.max(0, fidCoverage))}% 100%)`;
-  setText("fid-coverage", `${Math.round(fidCoverage)} %`);
-  setText("fid-coverage-gap", currentResult.forecast.fidRaw >= 0 ? `Überschuss ${formatEuro(currentResult.forecast.fidRaw, true)}` : `Monatliche Lücke ${formatEuro(Math.abs(currentResult.forecast.fidRaw), true)}`);
-  const fidStatusPill = document.getElementById("fid-status-pill");
-  fidStatusPill.textContent = currentResult.forecast.fidRaw >= 0 ? "Ziel rechnerisch gedeckt" : "Ziel noch nicht gedeckt";
-  fidStatusPill.className = `fid-status-pill ${currentResult.forecast.fidRaw >= 0 ? "covered" : "gap"}`;
+  const { components } = fidScoreSnapshot();
+  renderFidScoreSummary("fid-score-ring", "fid-coverage", "fid-coverage-gap", "fid-status-pill");
   document.getElementById("fid-bars").innerHTML = signedBarChart(components, { ariaLabel: "Positive und negative Komponenten des monatlichen FID-Cashflows" });
   setText("fid-visual-total", formatEuro(currentResult.forecast.fidRaw, true));
-  const distribution = Object.entries(currentResult.forecast.categoriesAtFreedom || currentResult.balance.byType).filter(([, value]) => Number(value || 0) > 0).map(([type, value]) => ({ type, value: Number(value) }));
-  const distributionTotal = distribution.reduce((total, entry) => total + entry.value, 0);
-  const colors = { property: "#a6c99b", liquidity: "#c6dce8", security: "#5d8fb0", crypto: "#dba754", preciousMetal: "#e2c05a", pension: "#7aa88d", participation: "#46515d" };
-  let gradientOffset = 0;
-  const gradientParts = distribution.map((entry) => { const start = gradientOffset; gradientOffset += distributionTotal ? (entry.value / distributionTotal) * 100 : 0; return `${colors[entry.type] || "#94a3b8"} ${start}% ${gradientOffset}%`; });
-  document.getElementById("future-networth-donut").style.background = `conic-gradient(${gradientParts.join(",") || "#e7edf5 0 100%"})`;
-  document.querySelector("#future-networth-donut strong").textContent = formatEuro(distributionTotal);
-  document.getElementById("future-distribution").innerHTML = distribution.map((entry) => `<div class="distribution-row"><span><i style="background:${colors[entry.type] || "#94a3b8"}"></i>${assetLabels[entry.type] || entry.type}</span><b>${formatPercent(distributionTotal ? (entry.value / distributionTotal) * 100 : 0)} ${formatEuro(entry.value)}</b></div>`).join("") || "<p>Keine Verteilung vorhanden</p>";
+  renderFutureDistributionTargets("future-networth-donut", "future-distribution");
   const simulationPhaseGrid = document.getElementById("wealth-phase-chart").closest(".simulation-grid");
   simulationPhaseGrid?.classList.add("phase-chart-grid");
   simulationPhaseGrid?.querySelectorAll(":scope > .panel").forEach((panel) => panel.classList.add("phase-chart-card"));

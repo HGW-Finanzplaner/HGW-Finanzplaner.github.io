@@ -969,6 +969,17 @@ button.danger-quiet:hover, .danger-quiet:hover { background: #ffe3df; color: #7f
 .overview-kpi-card.negative { border-top: 3px solid #bb5360; }
 .overview-kpi-card.positive strong { color: #2f7d58; }
 .overview-kpi-card.negative strong { color: #a93646; }
+.overview-visual-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(250px, .75fr) minmax(330px, 1fr); margin-bottom: 16px; }
+.overview-visual-grid > .panel { margin: 0; min-width: 0; }
+.overview-cashflow-card .chart { height: auto; padding: 4px 0 0; }
+.overview-fid-card .fid-score-hero.compact { border-bottom: 0; gap: 14px; grid-template-columns: 110px 1fr; padding: 4px 0 0; }
+.overview-fid-card .fid-score-ring::after { background: white; inset: 13px; }
+.overview-fid-card .fid-score-copy > strong { font-size: 1rem; }
+.dashboard-distribution-layout { gap: 16px; grid-template-columns: minmax(0, 1fr) 145px; }
+.dashboard-distribution-layout .donut { width: 145px; }
+.dashboard-distribution-layout .distribution-row { margin: 8px 0; }
+.dashboard-distribution-layout .distribution-row b { font-size: .75rem; text-align: right; }
+.dashboard-distribution-layout .metric-list-row { border-top: 1px solid #e4e9ef; margin-top: 9px; padding-top: 9px; }
 .overview-dashboard-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
 .overview-section { margin: 0; min-width: 0; }
 .overview-household-summary { background: #f7f9fc; border: 1px solid #e1e8f0; border-radius: 11px; display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 18px; overflow: hidden; }
@@ -1054,9 +1065,9 @@ button.danger-quiet:hover, .danger-quiet:hover { background: #ffe3df; color: #7f
 .overview-summary-copy p { margin: 0; }
 .overview-settings { margin-bottom: 0; }
 .overview-settings-body { border-top: 1px solid #dfe7ef; display: grid; gap: 14px; padding: 15px; }
-@media (max-width: 1180px) { .overview-kpi-grid { grid-template-columns: repeat(3, 1fr); } .overview-savings-grid { grid-template-columns: 1fr; } }
-@media (max-width: 920px) { .overview-dashboard-grid { grid-template-columns: 1fr; } .overview-savings-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 700px) { .overview-hero { align-items: flex-start; flex-direction: column; padding: 22px 18px; } .overview-hero .toolbar-actions { width: 100%; } .overview-kpi-grid { grid-template-columns: repeat(2, 1fr); } .overview-household-summary, .overview-goal-copy, .overview-retirement-grid { grid-template-columns: 1fr; } .overview-household-summary > div, .overview-retirement-grid > div, .overview-retirement-grid > div:first-child { border-bottom: 1px solid #e1e8f0; border-right: 0; padding: 10px 0; } .overview-household-summary > div { padding: 10px 12px; } .overview-household-summary > div:last-child, .overview-retirement-grid > div:last-child { border-bottom: 0; } .overview-savings-grid { grid-template-columns: 1fr; } .overview-retirement-status { align-items: flex-start; flex-direction: column; gap: 8px; } .overview-budget-row > div:first-child, .overview-savings-total { align-items: flex-start; flex-direction: column; gap: 3px; } }
+@media (max-width: 1180px) { .overview-kpi-grid { grid-template-columns: repeat(3, 1fr); } .overview-visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview-cashflow-card { grid-column: 1 / -1; } .overview-savings-grid { grid-template-columns: 1fr; } }
+@media (max-width: 920px) { .overview-visual-grid, .overview-dashboard-grid { grid-template-columns: 1fr; } .overview-cashflow-card { grid-column: auto; } .overview-savings-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { .overview-hero { align-items: flex-start; flex-direction: column; padding: 22px 18px; } .overview-hero .toolbar-actions { width: 100%; } .overview-kpi-grid { grid-template-columns: repeat(2, 1fr); } .overview-household-summary, .overview-goal-copy, .overview-retirement-grid { grid-template-columns: 1fr; } .overview-household-summary > div, .overview-retirement-grid > div, .overview-retirement-grid > div:first-child { border-bottom: 1px solid #e1e8f0; border-right: 0; padding: 10px 0; } .overview-household-summary > div { padding: 10px 12px; } .overview-household-summary > div:last-child, .overview-retirement-grid > div:last-child { border-bottom: 0; } .overview-savings-grid { grid-template-columns: 1fr; } .overview-retirement-status { align-items: flex-start; flex-direction: column; gap: 8px; } .overview-budget-row > div:first-child, .overview-savings-total { align-items: flex-start; flex-direction: column; gap: 3px; } .dashboard-distribution-layout { grid-template-columns: 1fr; } .dashboard-distribution-layout .donut { justify-self: center; } }
 .workflow-bar { align-items: center; background: linear-gradient(135deg, #f8fbfd, #eef5f8); border: 1px solid #cbdde7; border-radius: 14px; display: grid; gap: 16px; grid-template-columns: minmax(190px, .78fr) minmax(620px, 2.4fr); margin-bottom: 16px; padding: 11px 13px; }
 .workflow-status { min-width: 0; }
 .workflow-status .eyebrow { margin-bottom: 2px; }
