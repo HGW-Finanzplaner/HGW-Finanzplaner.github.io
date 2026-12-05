@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.1";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.1";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.1";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.1";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.1";
-import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.1";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.1";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.1";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.2";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.2";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.2";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.2";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.2";
+import { HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.2";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.2";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.2";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -763,57 +763,88 @@ function householdTemplateOptions(family, selectedId = null, includeCustom = fal
   return `${customOption}${groupedOptions}`;
 }
 
-function openHouseholdEntryModal(family, templateId) {
-  closeModal("household-entry-modal");
-  const template = getHouseholdTemplate(templateId) || templatesForFamily(family)[0];
-  if (!template || template.family !== family) return;
-  const title = family === "income" ? "Einnahme erfassen" : "Ausgabe erfassen";
-  const amountLabel = family === "income" ? "Einnahme" : "Ausgabe";
-  const monthOptions = MONTH_NAMES.map((month, monthIndex) => `<option value="${monthIndex}" ${monthIndex === 11 ? "selected" : ""}>${month}</option>`).join("");
-  const frequencyOptions = HOUSEHOLD_FREQUENCIES.map((entry) => `<option value="${entry.id}">${entry.label}</option>`).join("");
-  document.body.insertAdjacentHTML("beforeend", `<div class="modal-backdrop" id="household-entry-modal" data-household-family="${family}"><section class="modal-card compact-modal household-entry-modal" role="dialog" aria-modal="true" aria-labelledby="household-entry-title"><div class="panel-heading"><div><p class="eyebrow">Schnellerfassung · ${escapeHtml(template.category)}</p><h2 id="household-entry-title">${title}</h2><p class="panel-lead">Einmal eingeben – der Betrag ist sofort im Haushalt, Cashflow und Zukunftsplaner wirksam.</p></div><button class="icon-button modal-close" data-action="household-entry-cancel" aria-label="Schließen">×</button></div><div class="household-quick-form"><label>Haushaltsposition<select id="household-quick-template">${householdTemplateOptions(family, template.id)}</select></label><label>${amountLabel}<span class="field-with-unit"><input id="household-quick-amount" type="number" min="0" step="10" value="0" inputmode="decimal" aria-describedby="household-quick-amount-help"><span>€</span></span><small id="household-quick-amount-help">Betrag je gewähltem Rhythmus</small></label><label>Rhythmus<select id="household-quick-frequency">${frequencyOptions}</select></label><div class="household-quick-period"><label>Von<select id="household-quick-start">${MONTH_NAMES.map((month, monthIndex) => `<option value="${monthIndex}">${month}</option>`).join("")}</select></label><label>Bis<select id="household-quick-end">${monthOptions}</select></label></div><label>Notiz <small>optional</small><input id="household-quick-comment" placeholder="z. B. Besonderheit oder Zeitraum"></label><div class="household-quick-summary" id="household-quick-summary"></div><div class="validation-message" id="household-quick-error" aria-live="polite"></div></div><div class="modal-actions"><button class="secondary" data-action="household-entry-cancel">Abbrechen</button><button data-action="household-entry-save">Sofort übernehmen</button></div></section></div>`);
-  updateHouseholdQuickSchedule();
-  document.getElementById("household-quick-amount")?.focus();
+const householdAreaFallbackGroups = {
+  "income-work": ["Arbeit & Beruf", "Gehalt", "Sonderzahlungen", "Selbstständigkeit"],
+  "income-family": ["Staatliche Leistungen"],
+  "income-capital": ["Vermietung", "Kapitalerträge", "Beteiligungen"],
+  "income-pension": ["Renten & Pensionen"],
+  "income-other": ["Weitere Einnahmen", "Sonstiges"],
+  "expense-housing": ["Wohnen"],
+  "expense-living": ["Lebenshaltung"],
+  "expense-mobility": ["Mobilität"],
+  "expense-insurance": ["Versicherungen", "Gesundheit"],
+  "expense-family": ["Familie"],
+  "expense-leisure": ["Kommunikation", "Abonnements", "Freizeit"],
+  "expense-savings": ["Finanzen", "Liquidität", "Wertpapiere", "Edelmetalle & Sachwerte", "Bausparen", "Krypto", "Renten"],
+  "expense-other": ["Immobilien", "Geschäftskosten", "Steuern", "Sonstiges"]
+};
+
+function householdAreaForLine(line) {
+  const family = householdFamilyForKind(line.kind);
+  const familyAreas = HOUSEHOLD_STARTER_AREAS.filter((area) => area.family === family);
+  const templateArea = familyAreas.find((area) => (area.templateIds || [area.templateId]).includes(line.householdTemplateId));
+  if (templateArea) return templateArea;
+  const groupArea = familyAreas.find((area) => (householdAreaFallbackGroups[area.id] || []).includes(line.group));
+  return groupArea || familyAreas.find((area) => area.id === `${family}-other`) || familyAreas.at(-1);
 }
 
-function updateHouseholdQuickSchedule() {
-  const frequency = document.getElementById("household-quick-frequency")?.value || "monthly";
-  const startSelect = document.getElementById("household-quick-start");
-  const endSelect = document.getElementById("household-quick-end");
-  if (!startSelect || !endSelect) return;
-  const startMonth = Number(startSelect.value || 0);
-  if (Number(endSelect.value) < startMonth) endSelect.value = String(startMonth);
-  const singleMonth = frequency === "oneTime" || frequency === "yearly";
-  endSelect.disabled = singleMonth;
-  if (singleMonth) endSelect.value = String(startMonth);
-  const schedule = householdScheduleLabel({ frequency, startMonth, endMonth: Number(endSelect.value) });
-  const summary = document.getElementById("household-quick-summary");
-  if (summary) summary.innerHTML = `<strong>${escapeHtml(schedule)}</strong><span>Wird sofort in alle Berechnungen und Auswertungen übernommen.</span>`;
+function householdAreaTemplateOptions(area, selectedId = null, customLabel = "") {
+  const templates = (area.templateIds || [area.templateId]).map((templateId) => getHouseholdTemplate(templateId)).filter(Boolean);
+  const selectedIsListed = templates.some((template) => template.id === selectedId);
+  const customOption = selectedId && !selectedIsListed ? `<option value="" selected>${escapeHtml(customLabel || "Eigene Position")}</option>` : "";
+  return `${customOption}${templates.map((template) => `<option value="${template.id}" ${template.id === selectedId ? "selected" : ""}>${escapeHtml(template.label)}</option>`).join("")}`;
 }
 
-function saveHouseholdEntryModal() {
-  const modal = document.getElementById("household-entry-modal");
-  const family = modal?.dataset.householdFamily;
-  const template = getHouseholdTemplate(document.getElementById("household-quick-template")?.value);
-  const amountInput = document.getElementById("household-quick-amount");
-  const amount = parseNumber(amountInput?.value);
-  const error = document.getElementById("household-quick-error");
-  if (!template || template.family !== family) return;
-  if (amount <= 0) {
-    if (error) error.textContent = "Bitte einen Betrag größer als 0 € eingeben.";
-    amountInput?.focus();
-    return;
-  }
-  const frequency = document.getElementById("household-quick-frequency")?.value || "monthly";
-  const startMonth = Number(document.getElementById("household-quick-start")?.value || 0);
-  const selectedEndMonth = Number(document.getElementById("household-quick-end")?.value || 11);
-  const endMonth = ["oneTime", "yearly"].includes(frequency) ? startMonth : Math.max(startMonth, selectedEndMonth);
-  const monthly = createScheduledMonthlyValues(amount, frequency, startMonth, endMonth);
+function householdFrequencyOptions(frequency = "monthly") {
+  const entries = frequency === "custom" ? [{ id: "custom", label: "Individuell" }, ...HOUSEHOLD_FREQUENCIES] : HOUSEHOLD_FREQUENCIES;
+  return entries.map((entry) => `<option value="${entry.id}" ${entry.id === frequency ? "selected" : ""}>${entry.label}</option>`).join("");
+}
+
+function householdLedgerAttributes(area, line, field, templateId) {
+  const lineAttribute = line ? `data-income-id="${escapeHtml(line.id)}"` : `data-household-template-id="${escapeHtml(templateId)}" data-household-area-id="${escapeHtml(area.id)}"`;
+  return `${lineAttribute} data-income-field="${field}"`;
+}
+
+function householdLedgerRow(area, line, rowIndex, rowCount, automaticInsuranceMonthly = 0) {
+  const templateId = line?.householdTemplateId || area.templateId;
+  const schedule = line ? normalizeHouseholdSchedule(line) : { frequency: "monthly", startMonth: 0, endMonth: 11 };
+  const isCustomSchedule = schedule.frequency === "custom";
+  const amountControl = isCustomSchedule
+    ? `<button class="secondary household-ledger-custom" data-edit-income-schedule="${escapeHtml(line.id)}">Monate bearbeiten</button>`
+    : `<span class="field-with-unit household-ledger-amount"><input ${householdLedgerAttributes(area, line, "quickAmount", templateId)} type="number" min="0" step="10" value="${line ? householdScheduleAmount(line) : ""}" placeholder="0" inputmode="decimal" aria-label="Betrag für ${escapeHtml(line?.label || area.label)}"><span>€</span></span>`;
+  const areaMonthly = currentPlan.incomeExpense.lines
+    .filter((entry) => householdAreaForLine(entry)?.id === area.id)
+    .reduce((total, entry) => total + lineTotal(entry, "plan"), 0) / 12 + automaticInsuranceMonthly;
+  const insuranceNote = area.id === "expense-insurance" && automaticInsuranceMonthly > 0 ? `<em>inkl. ${formatEuro(automaticInsuranceMonthly)} aus Verträgen</em>` : "";
+  const areaCell = rowIndex === 0 ? `<td class="household-ledger-area" rowspan="${rowCount}"><div><span class="household-ledger-icon" aria-hidden="true">${escapeHtml(area.icon)}</span><span class="household-ledger-area-copy"><strong>${escapeHtml(area.label)}</strong><small>${formatEuro(areaMonthly)} / Monat</small>${insuranceNote}</span><button class="household-ledger-add" data-add-household-area="${escapeHtml(area.id)}" type="button" title="Weitere Position in ${escapeHtml(area.label)}" aria-label="Weitere Position in ${escapeHtml(area.label)}">+</button></div></td>` : "";
+  const actionCell = line
+    ? `<div class="household-ledger-actions"><button class="secondary" data-edit-income-schedule="${escapeHtml(line.id)}" title="Details und einzelne Monate" aria-label="Details und einzelne Monate für ${escapeHtml(line.label)}">⋯</button></div>`
+    : `<span class="household-ledger-ready" title="Direkt ausfüllen">bereit</span>`;
+  return `<tr class="${line ? "populated" : "prepared"}" data-household-ledger-row>${areaCell}<td class="household-ledger-position"><select ${householdLedgerAttributes(area, line, "householdTemplateId", templateId)} aria-label="Position in ${escapeHtml(area.label)}">${householdAreaTemplateOptions(area, line?.householdTemplateId || templateId, line?.label)}</select>${line && householdActualMode(line) === "manual" ? `<small>Abweichung aktiv</small>` : ""}</td><td>${amountControl}</td><td><select class="household-ledger-frequency" ${householdLedgerAttributes(area, line, "quickFrequency", templateId)} aria-label="Rhythmus für ${escapeHtml(line?.label || area.label)}">${householdFrequencyOptions(schedule.frequency)}</select></td><td>${actionCell}</td></tr>`;
+}
+
+function focusHouseholdLedgerLine(lineId) {
+  const editor = [...document.querySelectorAll("[data-income-id]")].find((element) => element.dataset.incomeId === lineId && element.dataset.incomeField === "quickAmount");
+  editor?.focus?.();
+}
+
+function addHouseholdTemplateLine(templateId) {
+  const template = getHouseholdTemplate(templateId);
+  if (!template) return;
   rememberHistory();
-  currentPlan.incomeExpense.lines.push(createHouseholdLine(template.id, amount, { comment: document.getElementById("household-quick-comment")?.value || "", monthly, frequency, startMonth, endMonth }));
-  closeModal("household-entry-modal");
-  statusMessage = `${family === "income" ? "Einnahme" : "Ausgabe"} „${template.label}“ hinzugefügt`;
+  const line = createHouseholdLine(template.id, 0);
+  currentPlan.incomeExpense.lines.push(line);
+  statusMessage = `„${template.label}“ ist direkt zur Eingabe bereit`;
   renderAll();
+  focusHouseholdLedgerLine(line.id);
+}
+
+function addHouseholdAreaLine(areaId) {
+  const area = HOUSEHOLD_STARTER_AREAS.find((entry) => entry.id === areaId);
+  if (!area) return;
+  const usedTemplateIds = new Set(currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id).map((line) => line.householdTemplateId));
+  const templateId = (area.templateIds || [area.templateId]).find((candidate) => !usedTemplateIds.has(candidate)) || area.templateId;
+  addHouseholdTemplateLine(templateId);
 }
 
 function householdSectionSetting(section) {
@@ -855,66 +886,21 @@ function householdComparisonChart(entries, showActual = false) {
   return `<svg class="household-comparison-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Erfasster Cashflow über zwölf Monate">${grid}<line x1="${padding.left}" y1="${zeroY}" x2="${width - padding.right}" y2="${zeroY}" class="chart-zero-line"></line><polyline points="${planPoints}" class="household-plan-line"></polyline>${actualLine}${planDots}${actualDots}${labels}</svg><div class="dashboard-chart-legend"><span><i class="legend-swatch household-plan"></i>Erfasster Cashflow</span>${actualLegend}</div>`;
 }
 
-function renderHouseholdStarterAreas(actualView) {
+function renderHouseholdStarterAreas(analysis) {
   const container = document.getElementById("household-starter-areas");
   if (!container) return;
-  const automaticInsurancePlan = Number(currentResult.cashflow.annual.insuranceExpense || 0);
-  const automaticInsuranceActual = Number(actualView.annual.insuranceExpense || 0);
-  const groups = [["income", "Einnahmen"], ["expense", "Ausgaben"]];
-  const fallbackGroups = {
-    "income-work": ["Arbeit & Beruf", "Gehalt", "Sonderzahlungen", "Selbstständigkeit"],
-    "income-family": ["Staatliche Leistungen"],
-    "income-capital": ["Vermietung", "Kapitalerträge", "Beteiligungen"],
-    "income-pension": ["Renten & Pensionen"],
-    "expense-housing": ["Wohnen"],
-    "expense-living": ["Lebenshaltung"],
-    "expense-mobility": ["Mobilität"],
-    "expense-insurance": ["Versicherungen"],
-    "expense-family": ["Familie"],
-    "expense-leisure": ["Freizeit", "Abonnements"]
-  };
-  container.innerHTML = groups.map(([family, title]) => {
-    const cards = HOUSEHOLD_STARTER_AREAS.filter((area) => area.family === family).map((area) => {
-      const templateIds = new Set(area.templateIds || [area.templateId]);
-      const matchingGroups = new Set(fallbackGroups[area.id] || []);
-      const matchingLines = currentPlan.incomeExpense.lines.filter((line) => templateIds.has(line.householdTemplateId) || matchingGroups.has(line.group));
-      let plan = matchingLines.reduce((total, line) => total + lineTotal(line, "plan"), 0);
-      let actual = matchingLines.reduce((total, line) => total + lineTotal(line, "actual"), 0);
-      if (area.id === "expense-insurance") {
-        plan += automaticInsurancePlan;
-        actual += automaticInsuranceActual;
-      }
-      const monthlyPlan = roundMoney(plan / 12);
-      const populated = plan !== 0 || actual !== 0;
-      return `<button class="household-area-card ${family} ${populated ? "populated" : "empty"}" data-select-household-template="${area.templateId}" data-household-family="${family}"><span class="household-area-icon" aria-hidden="true">${escapeHtml(area.icon)}</span><span class="household-area-copy"><strong>${escapeHtml(area.label)}</strong><small>${populated ? `${formatEuro(monthlyPlan)} / Monat erfasst` : "Noch nicht befüllt"}</small></span><span class="household-area-action">${populated ? "Ergänzen" : "Anlegen"}</span></button>`;
+  const automaticInsuranceMonthly = Number(currentResult.cashflow.annual.insuranceExpense || 0) / 12;
+  const groups = [
+    { family: "income", title: "Einnahmen", subtitle: "Geldzuflüsse", total: analysis.annual.planIncome / 12 },
+    { family: "expense", title: "Ausgaben & Sparen", subtitle: "Haushalt und Rücklagen", total: analysis.annual.planExpense / 12 }
+  ];
+  container.innerHTML = groups.map((group) => {
+    const body = HOUSEHOLD_STARTER_AREAS.filter((area) => area.family === group.family).map((area) => {
+      const lines = currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id);
+      const rows = lines.length ? lines : [null];
+      return rows.map((line, rowIndex) => householdLedgerRow(area, line, rowIndex, rows.length, area.id === "expense-insurance" ? automaticInsuranceMonthly : 0)).join("");
     }).join("");
-    return `<section class="household-area-group"><div class="household-area-group-heading"><strong>${title}</strong><span>${family === "income" ? "Geldzuflüsse" : "Haushaltsbereiche"}</span></div><div class="household-area-grid">${cards}</div></section>`;
-  }).join("");
-}
-
-function renderHouseholdQuickLines() {
-  const container = document.getElementById("household-quick-lines");
-  if (!container) return;
-  const lines = [...currentPlan.incomeExpense.lines].sort((first, second) => {
-    const familyOrder = householdFamilyForKind(first.kind) === householdFamilyForKind(second.kind) ? 0 : householdFamilyForKind(first.kind) === "income" ? -1 : 1;
-    return familyOrder || String(first.label || "").localeCompare(String(second.label || ""), "de");
-  });
-  if (!lines.length) {
-    container.innerHTML = `<div class="empty-state"><strong>Noch keine Position erfasst</strong><p>Wähle oben einen Bereich aus und gib den Betrag einmalig ein.</p></div>`;
-    return;
-  }
-  container.innerHTML = lines.map((line) => {
-    const family = householdFamilyForKind(line.kind);
-    const schedule = normalizeHouseholdSchedule(line);
-    const isCustom = schedule.frequency === "custom";
-    const template = getHouseholdTemplate(line.householdTemplateId);
-    const category = template?.group || line.group || line.section || "Sonstiges";
-    const frequencyOptions = [...(isCustom ? [{ id: "custom", label: "Individuell" }] : []), ...HOUSEHOLD_FREQUENCIES].map((entry) => `<option value="${entry.id}" ${entry.id === schedule.frequency ? "selected" : ""}>${entry.label}</option>`).join("");
-    const amountControl = isCustom
-      ? `<button class="secondary household-quick-custom" data-edit-income-schedule="${line.id}">Monate bearbeiten</button>`
-      : `<label class="household-quick-amount"><span>Betrag</span><span class="field-with-unit"><input data-income-id="${line.id}" data-income-field="quickAmount" type="number" min="0" step="10" value="${householdScheduleAmount(line)}" inputmode="decimal" aria-label="Betrag für ${escapeHtml(line.label)}"><span>€</span></span></label>`;
-    const deviationBadge = householdActualMode(line) === "manual" ? `<span class="household-deviation-badge">Abweichung aktiv</span>` : "";
-    return `<article class="household-quick-line ${family}"><span class="household-quick-line-icon" aria-hidden="true">${family === "income" ? "+" : "−"}</span><div class="household-quick-line-copy"><strong>${escapeHtml(line.label)}</strong><small>${escapeHtml(category)} · ${escapeHtml(householdScheduleLabel(line))}</small>${deviationBadge}</div>${amountControl}<label class="household-quick-frequency"><span>Rhythmus</span><select data-income-id="${line.id}" data-income-field="quickFrequency" aria-label="Rhythmus für ${escapeHtml(line.label)}">${frequencyOptions}</select></label><div class="household-quick-line-actions"><button class="secondary" data-edit-income-schedule="${line.id}">Details</button><button class="icon-button danger-quiet" data-remove-income="${line.id}" title="Position löschen" aria-label="${escapeHtml(line.label)} löschen">×</button></div></article>`;
+    return `<section class="household-ledger tone-${group.family}"><div class="household-ledger-heading"><div><span>${escapeHtml(group.subtitle)}</span><h4>${escapeHtml(group.title)}</h4></div><strong>${formatEuro(group.total)} <small>/ Monat</small></strong></div><div class="household-ledger-scroll"><table class="household-ledger-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag</th><th>Rhythmus</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Monatlich gesamt</td><td colspan="3"><strong>${formatEuro(group.total)}</strong></td></tr></tfoot></table></div></section>`;
   }).join("");
 }
 
@@ -976,8 +962,7 @@ function renderHouseholdOverview() {
     const automaticBadge = entry.automatic ? `<small class="automatic-badge">${escapeHtml(entry.automaticLabel || "automatisch")}</small>` : "";
     return `<article class="household-budget-row ${overBudget ? "over-budget" : "within-budget"}"><div class="household-budget-heading"><strong>${escapeHtml(entry.category)} ${automaticBadge}</strong><span>${roundMoney(entry.usageRate)} %</span></div><div class="household-budget-track"><i class="plan" style="width:${planWidth}%"></i><i class="actual" style="width:${actualWidth}%"></i></div><div class="household-budget-values"><span>Eingabe ${formatEuro(entry.plan / 12)} / Monat</span><span>Abweichend ${formatEuro(entry.actual / 12)} / Monat</span><b>${remainingLabel}</b></div></article>`;
   }).join("") || `<div class="empty-state"><strong>Noch keine Ausgabenkategorien</strong><p>Wähle oben einen vorbereiteten Haushaltsbereich aus.</p></div>`;
-  renderHouseholdStarterAreas(actualView);
-  renderHouseholdQuickLines();
+  renderHouseholdStarterAreas(analysis);
   renderSavingsAllocation();
   renderInsuranceOverview();
 }
@@ -2980,7 +2965,28 @@ function ensureInfoButtons() {
   });
 }
 
+function captureFocusedPlanEditor() {
+  const activeElement = document.activeElement;
+  if (!activeElement?.dataset?.incomeId || !activeElement.dataset.incomeField) return null;
+  return {
+    incomeId: activeElement.dataset.incomeId,
+    incomeField: activeElement.dataset.incomeField,
+    selectionStart: typeof activeElement.selectionStart === "number" ? activeElement.selectionStart : null,
+    selectionEnd: typeof activeElement.selectionEnd === "number" ? activeElement.selectionEnd : null
+  };
+}
+
+function restoreFocusedPlanEditor(editorState) {
+  if (!editorState) return;
+  const editor = [...document.querySelectorAll("[data-income-id]")].find((element) => element.dataset.incomeId === editorState.incomeId && element.dataset.incomeField === editorState.incomeField);
+  if (!editor) return;
+  editor.focus?.();
+  if (editorState.selectionStart == null || typeof editor.setSelectionRange !== "function") return;
+  try { editor.setSelectionRange(editorState.selectionStart, editorState.selectionEnd); } catch {}
+}
+
 function renderAll() {
+  const focusedEditor = captureFocusedPlanEditor();
   currentPlan = normalizePlan(currentPlan);
   currentResult = calculatePlan(currentPlan);
   if (currentPlan.forecastSettings.withdrawalMode === "desired-budget" && currentPlan.forecastSettings.desiredMonthlyBudget <= 0 && currentResult.forecast.desiredMonthlyBudget > 0) {
@@ -3037,6 +3043,7 @@ function renderAll() {
   setText("access-version", `Version ${currentPlan.versionNumber}`);
   updateHistoryButtons();
   scheduleDraftSave();
+  restoreFocusedPlanEditor(focusedEditor);
 }
 
 function applyInputs() {
@@ -3424,7 +3431,6 @@ function addNote() { const text = document.getElementById("new-note-text").value
 
 function handleInput(event) {
   const target = event.target;
-  if (["household-quick-frequency", "household-quick-start", "household-quick-end"].includes(target.id)) { updateHouseholdQuickSchedule(); return; }
   if (["income-schedule-frequency", "income-schedule-start", "income-schedule-end"].includes(target.id)) { updateIncomeScheduleModal(); return; }
   if (target.matches("[data-fresh-money]")) { updateFreshMoneyTotals(); return; }
   if (target.id === "customer-search" || target.id === "global-customer-search") {
@@ -3458,9 +3464,27 @@ function handleInput(event) {
   if (target.id === "fid-month") { rememberHistory(); setFreedomTarget(currentPlan.forecastSettings.forecastYear || new Date().getFullYear(), parseNumber(target.value)); currentResult = calculatePlan(currentPlan); renderAll(); return; }
   if (target.id === "forecast-ignore-rent-expiry-secondary") { rememberHistory(); document.getElementById("forecast-ignore-rent-expiry").checked = target.checked; currentPlan.forecastSettings.ignoreRentExpiry = target.checked; renderAll(); return; }
   if (target.id === "forecast-show-detail-flags") { renderSimulation(); return; }
+  let createdHouseholdLine = false;
+  if (target.dataset.householdTemplateId && !target.dataset.incomeId && target.dataset.incomeField) {
+    const selectedTemplateId = target.dataset.incomeField === "householdTemplateId" ? target.value : target.dataset.householdTemplateId;
+    const template = getHouseholdTemplate(selectedTemplateId);
+    if (template) {
+      rememberHistory();
+      const line = createHouseholdLine(template.id, 0);
+      currentPlan.incomeExpense.lines.push(line);
+      const row = target.closest?.("[data-household-ledger-row]");
+      row?.querySelectorAll?.("[data-income-field]").forEach((editor) => {
+        editor.dataset.incomeId = line.id;
+        editor.dataset.householdTemplateId = template.id;
+      });
+      target.dataset.incomeId = line.id;
+      target.dataset.householdTemplateId = template.id;
+      createdHouseholdLine = true;
+    }
+  }
   const customerFieldIds = ["customer-display-name", "customer-first-name", "customer-last-name", "customer-email", "customer-birth-date", "customer-case-label"];
   const changesPlan = target.dataset.incomeId || target.dataset.assetId || target.dataset.loanId || target.dataset.riskId || target.dataset.trackingId || target.dataset.noteId || target.dataset.partnerField || target.dataset.overviewField || customerFieldIds.includes(target.id);
-  if (changesPlan) rememberHistory();
+  if (changesPlan && !createdHouseholdLine) rememberHistory();
   if (target.dataset.incomeId) {
     const line = getLine(target.dataset.incomeId);
     if (!line) return;
@@ -3699,9 +3723,14 @@ function bindEvents() {
       scheduleDraftSave();
       return;
     }
+    const addHouseholdAreaButton = event.target.closest("[data-add-household-area]");
+    if (addHouseholdAreaButton) {
+      addHouseholdAreaLine(addHouseholdAreaButton.dataset.addHouseholdArea);
+      return;
+    }
     const householdAreaButton = event.target.closest("[data-select-household-template]");
     if (householdAreaButton) {
-      openHouseholdEntryModal(householdAreaButton.dataset.householdFamily, householdAreaButton.dataset.selectHouseholdTemplate);
+      addHouseholdTemplateLine(householdAreaButton.dataset.selectHouseholdTemplate);
       return;
     }
     const customerFilter = event.target.closest("[data-customer-filter]");
@@ -3852,9 +3881,13 @@ function bindEvents() {
     if (action === "recalculate") { rememberHistory(); applyInputs(); statusMessage = "Berechnung aktualisiert"; renderAll(); }
     if (action === "undo") undoChange();
     if (action === "redo") redoChange();
-    if (action === "focus-household-entry") { openHouseholdEntryModal("income", templatesForFamily("income")[0]?.id); return; }
-    if (action === "household-entry-save") { saveHouseholdEntryModal(); return; }
-    if (action === "household-entry-cancel") { closeModal("household-entry-modal"); return; }
+    if (action === "focus-household-entry") {
+      activateTab("income");
+      const preparedEditor = document.querySelector("[data-household-template-id][data-income-field='quickAmount']") || document.querySelector("[data-income-id][data-income-field='quickAmount']");
+      preparedEditor?.focus?.();
+      preparedEditor?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (action === "reset-actual-overrides") {
       rememberHistory();
       currentPlan.incomeExpense.lines.forEach((line) => { line.actualMode = "linked"; line.actualMonthly = [...line.monthly]; });
