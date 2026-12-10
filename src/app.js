@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.5";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.5";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.5";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.5";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.5";
-import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.5";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.5";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.5";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.6";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.6";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.6";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.6";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.6";
+import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.6";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.6";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.6";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -810,9 +810,10 @@ function householdLedgerRow(area, line, rowIndex, rowCount, automaticInsuranceMo
   const insuranceNote = area.id === "expense-insurance" && automaticInsuranceMonthly > 0 ? `<em>inkl. ${formatEuro(automaticInsuranceMonthly)} aus Verträgen</em>` : "";
   const areaCell = rowIndex === 0 ? `<td class="household-ledger-area" rowspan="${rowCount}"><div><span class="household-ledger-icon" aria-hidden="true">${escapeHtml(area.icon)}</span><span class="household-ledger-area-copy"><strong>${escapeHtml(area.label)}</strong><small>${formatEuro(areaMonthly)} / Monat</small>${insuranceNote}</span><button class="household-ledger-add" data-add-household-area="${escapeHtml(area.id)}" type="button" title="Weitere Position in ${escapeHtml(area.label)}" aria-label="Weitere Position in ${escapeHtml(area.label)}">+</button></div></td>` : "";
   const actionCell = line
-    ? `<div class="household-ledger-actions"><button class="secondary" data-edit-income-schedule="${escapeHtml(line.id)}" title="Details und einzelne Monate" aria-label="Details und einzelne Monate für ${escapeHtml(line.label)}">⋯</button></div>`
+    ? `<div class="row-actions ledger-actions"><button class="secondary" data-edit-income-schedule="${escapeHtml(line.id)}" title="Details und einzelne Monate" aria-label="Details und einzelne Monate für ${escapeHtml(line.label)}">Details</button><button class="icon-button danger-quiet" data-remove-income="${escapeHtml(line.id)}" title="Position löschen">×</button></div>`
     : `<span class="household-ledger-ready" title="Direkt ausfüllen">bereit</span>`;
-  return `<tr class="${line ? "populated" : "prepared"}" data-household-ledger-row>${areaCell}<td class="household-ledger-position"><select ${householdLedgerAttributes(area, line, "householdTemplateId", templateId)} aria-label="Position in ${escapeHtml(area.label)}">${householdAreaTemplateOptions(area, line?.householdTemplateId || templateId, line?.label)}</select>${line && householdActualMode(line) === "manual" ? `<small>Abweichung aktiv</small>` : ""}</td><td>${amountControl}</td><td><select class="household-ledger-frequency" ${householdLedgerAttributes(area, line, "quickFrequency", templateId)} aria-label="Rhythmus für ${escapeHtml(line?.label || area.label)}">${householdFrequencyOptions(schedule.frequency)}</select></td><td>${actionCell}</td></tr>`;
+  const positionCell = `<div class="ledger-cell-stack"><input ${householdLedgerAttributes(area, line, "label", templateId)} value="${escapeHtml(line?.label || "")}" placeholder="Bezeichnung" aria-label="Bezeichnung in ${escapeHtml(area.label)}"><select ${householdLedgerAttributes(area, line, "householdTemplateId", templateId)} aria-label="Kategorie in ${escapeHtml(area.label)}">${householdAreaTemplateOptions(area, line?.householdTemplateId || templateId, line?.label)}</select></div>`;
+  return `<tr class="${line ? "populated" : "prepared"}" data-household-ledger-row="${escapeHtml(line?.id || templateId)}">${areaCell}<td class="household-ledger-position">${positionCell}${line && householdActualMode(line) === "manual" ? `<small>Abweichung aktiv</small>` : ""}</td><td>${amountControl}</td><td><select class="household-ledger-frequency" ${householdLedgerAttributes(area, line, "quickFrequency", templateId)} aria-label="Rhythmus für ${escapeHtml(line?.label || area.label)}">${householdFrequencyOptions(schedule.frequency)}</select></td><td class="ledger-money">${line ? formatEuro(lineTotal(line, "plan"), true) : "–"}</td><td>${actionCell}</td></tr>`;
 }
 
 function focusHouseholdLedgerLine(lineId) {
@@ -885,22 +886,27 @@ function renderHouseholdStarterAreas(analysis) {
   const savings = analyzeSavingsAllocation(currentPlan.incomeExpense.lines, currentPlan.assets);
   const household = financialOverviewHousehold(currentPlan, currentResult, savings.planTotal);
   const rowsById = Object.fromEntries(household.rows.map((row) => [row.id, row]));
-  const groupRows = FFG_GROUPS.map((group) => {
-    const monthlyTotal = group.id === "income" ? household.monthlyNetIncome : Number(rowsById[group.id]?.monthly || 0);
+  const groupTone = { income: "tone-income", protection: "tone-protection", fixed: "tone-fixed", living: "tone-living", savings: "tone-savings" };
+  const groupPanels = FFG_GROUPS.map((group) => {
+    const areas = HOUSEHOLD_STARTER_AREAS.filter((area) => area.ffgGroup === group.id);
+    const firstArea = areas[0];
+    const lines = currentPlan.incomeExpense.lines.filter((line) => ffgGroupForLine(line) === group.id);
+    const groupAnnual = group.id === "income"
+      ? Number(currentResult.cashflow.annual.netIncome || 0)
+      : lines.reduce((total, line) => total + lineTotal(line, "plan"), 0) + (group.id === "protection" ? Number(currentResult.cashflow.annual.insuranceExpense || 0) : 0);
+    const groupMonthly = group.id === "income" ? household.monthlyNetIncome : groupAnnual / 12;
     const targetBadge = group.targetPercent == null ? `<span class="ffg-target-badge neutral">Zufluss</span>` : `<span class="ffg-target-badge">Richtwert ${formatPercent(group.targetPercent)}</span>`;
-    const groupHeader = `<tr class="household-quick-group" data-ffg-group="${group.id}" data-ffg-group-row="${group.id}" style="--ffg-color:${group.color}"><th colspan="5"><div class="household-quick-group-title"><span class="household-quick-group-marker" aria-hidden="true"></span><div><strong>${escapeHtml(group.label)}</strong><small>${escapeHtml(group.subtitle)}</small></div><div class="household-quick-group-total">${targetBadge}<b>${formatEuro(monthlyTotal)} <small>/ Monat</small></b></div></div></th></tr>`;
-    const body = HOUSEHOLD_STARTER_AREAS.filter((area) => area.ffgGroup === group.id).map((area) => {
-      const lines = currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id);
-      const rows = lines.length ? lines : [null];
+    const body = areas.map((area) => {
+      const areaLines = currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id);
+      const rows = areaLines.length ? areaLines : [null];
       return rows.map((line, rowIndex) => householdLedgerRow(area, line, rowIndex, rows.length, area.id === "expense-insurance" ? automaticInsuranceMonthly : 0)).join("");
     }).join("");
     const extension = group.id === "savings"
-      ? `<tr class="household-quick-extension"><td colspan="5"><div class="ffg-ledger-extension savings-extension"><div class="ffg-extension-heading"><div><strong>Sparstruktur</strong><small>Kurz-, mittel- und langfristig direkt aus den Sparpositionen</small></div><div class="household-panel-kpi"><span>Gesamt</span><strong id="household-savings-total">–</strong><small id="household-savings-income-rate">–</small></div></div><div id="household-savings-allocation" class="household-savings-allocation"></div></div></td></tr>`
-      : group.id === "protection" ? `<tr class="household-quick-extension"><td colspan="5"><div class="ffg-ledger-extension protection-extension"><div id="household-insurance-overview"></div></div></td></tr>` : "";
-    return `${groupHeader}${body}${extension}`;
+      ? `<div class="ffg-ledger-extension savings-extension"><div class="ffg-extension-heading"><div><strong>Sparstruktur</strong><small>Kurz-, mittel- und langfristig direkt aus den Sparpositionen</small></div><div class="household-panel-kpi"><span>Gesamt</span><strong id="household-savings-total">–</strong><small id="household-savings-income-rate">–</small></div></div><div id="household-savings-allocation" class="household-savings-allocation"></div></div>`
+      : group.id === "protection" ? `<div class="ffg-ledger-extension protection-extension"><div id="household-insurance-overview"></div></div>` : "";
+    return `<section class="panel asset-ledger-group household-ledger-group ${groupTone[group.id]}" data-ffg-group="${group.id}" style="--ledger-accent:${group.color}; --ffg-color:${group.color}"><div class="panel-heading"><div><p class="eyebrow">${escapeHtml(group.subtitle)}</p><h2>${escapeHtml(group.label)}</h2><p class="panel-lead">${targetBadge} · ${formatEuro(groupMonthly)} pro Monat</p></div><button data-select-household-template="${escapeHtml(firstArea?.templateId || "income-other")}">+ Neue Position</button></div><div class="table-scroll ledger-scroll"><table><thead><tr><th>Bereich</th><th>Position / Kategorie</th><th>Betrag / Monat</th><th>Rhythmus</th><th>Jahresbetrag</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr class="ledger-total"><td colspan="2">Summe</td><td>${formatEuro(groupMonthly, true)}</td><td></td><td>${formatEuro(groupAnnual, true)}</td><td></td></tr></tfoot></table></div>${extension}</section>`;
   }).join("");
-  const totalOutflow = Number(rowsById.protection?.monthly || 0) + Number(rowsById.fixed?.monthly || 0) + Number(rowsById.living?.monthly || 0) + Number(rowsById.savings?.monthly || 0);
-  container.innerHTML = `<div class="household-quick-ledger"><div class="household-quick-help"><span><strong>Schnellerfassung</strong> – Bereich auswählen, Monatswert eintragen, fertig.</span><span class="household-auto-link-status">✓ Wird automatisch in Cashflow, FID, Sparstruktur und Absicherung übernommen</span></div><div class="household-ledger-scroll"><table class="household-ledger-table household-quick-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag / Monat</th><th>Rhythmus</th><th>Details</th></tr></thead><tbody>${groupRows}</tbody><tfoot><tr><td colspan="2">Haushalt gesamt</td><td><strong>${formatEuro(totalOutflow)}</strong></td><td colspan="2"><span class="household-quick-footer-note">Alle Eingaben werden sofort neu berechnet</span></td></tr></tfoot></table></div></div>`;
+  container.innerHTML = `<div class="household-quick-help"><span><strong>Schnellerfassung</strong> – dieselbe Tabellenbedienung wie bei Vermögen &amp; Krediten.</span><span class="household-auto-link-status">✓ Sofort in Cashflow, FID, Sparstruktur und Absicherung wirksam</span></div>${groupPanels}`;
 }
 
 function renderSavingsAllocation() {

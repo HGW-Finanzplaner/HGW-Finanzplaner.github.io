@@ -1,7 +1,7 @@
 {
   "applicationId": "finanzplaner-lokal",
   "name": "3D - Finanzplaner",
-  "release": "1.5.5",
+  "release": "1.5.6",
   "dataOrigin": "https://hgw-finanzplaner.github.io",
   "storage": "Lokale IndexedDB je Browserprofil"
 }

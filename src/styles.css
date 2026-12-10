@@ -245,12 +245,26 @@ button.icon-button { background: transparent; border: 0; color: #b42318; font-si
 .income-mode-badge { background: #e8f0fb; border-radius: 999px; color: #1f63c6; font-size: .7rem; font-weight: 850; letter-spacing: .08em; padding: 5px 8px; }
 .income-mode-banner.actual .income-mode-badge { background: #fff0e8; color: #a64f22; }
 .household-summary-top { margin-bottom: 14px; }
-.household-ledger-section { background: linear-gradient(145deg, #f8fbff, #f2f7fc); border: 1px solid #dce7f2; border-radius: 15px; padding: 15px; }
+.household-ledger-section { background: transparent; border: 0; border-radius: 0; padding: 0; }
 .household-ledger-intro { align-items: end; display: flex; gap: 18px; justify-content: space-between; margin-bottom: 12px; }
 .household-ledger-intro h3 { margin: 2px 0 4px; }
 .household-ledger-intro p:last-child { color: #64748b; margin: 0; }
 .household-ledger-intro > span { background: #e8f0fb; border-radius: 999px; color: #245d9c; font-size: .7rem; font-weight: 800; padding: 6px 9px; white-space: nowrap; }
-.household-ledger-grid { align-items: start; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.household-ledger-grid { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.household-ledger-group { --ledger-accent: #7890aa; --ledger-soft: #edf3f8; }
+.household-ledger-group.tone-income { --ledger-accent: #315e8d; --ledger-soft: #eef4fb; }
+.household-ledger-group.tone-protection { --ledger-accent: #c28a2c; --ledger-soft: #fff7e8; }
+.household-ledger-group.tone-fixed { --ledger-accent: #b3262d; --ledger-soft: #fbecee; }
+.household-ledger-group.tone-living { --ledger-accent: #d8b63f; --ledger-soft: #fff9e6; }
+.household-ledger-group.tone-savings { --ledger-accent: #667f5c; --ledger-soft: #eef5ed; }
+.household-ledger-group table { min-width: 920px; }
+.household-ledger-group .household-ledger-area { min-width: 190px; width: 190px; }
+.household-ledger-group .household-ledger-position { min-width: 260px; }
+.household-ledger-group .household-ledger-amount { min-width: 155px; }
+.household-ledger-group .household-ledger-frequency { min-width: 135px; }
+.household-ledger-group .ledger-money { min-width: 125px; }
+.household-ledger-group .household-ledger-ready { color: #64748b; font-size: .68rem; font-weight: 700; }
+.household-ledger-group .panel-heading button { white-space: nowrap; }
 .household-quick-ledger { background: white; border: 1px solid #dce5ef; border-radius: 13px; overflow: hidden; }
 .household-quick-help { align-items: center; background: #f7fafc; border-bottom: 1px solid #e3eaf2; color: #64748b; display: flex; flex-wrap: wrap; font-size: .73rem; gap: 10px 24px; justify-content: space-between; padding: 10px 13px; }
 .household-quick-help strong { color: #29476e; }
