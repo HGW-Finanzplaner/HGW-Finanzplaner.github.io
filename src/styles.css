@@ -16,6 +16,8 @@ header .eyebrow { display: none; }
 .advisor-header-identity span { color: #aebfd2; font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .advisor-header-identity strong { color: white; font-size: .78rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .identity-pending main, .advisor-locked main { display: none; }
+.optional-dashboard-section { display: none !important; }
+.tab-panel[data-panel="notes"], .tab-panel[data-panel="access"] { display: none !important; }
 .advisor-lock-screen { align-items: center; background: radial-gradient(circle at 15% 10%, rgba(70, 116, 158, .15), transparent 34%), linear-gradient(145deg, #eaf1f7, #f8fbfd); justify-content: center; min-height: calc(100vh - 62px); padding: 32px 18px; }
 .identity-pending #advisor-lock-screen, .advisor-locked #advisor-lock-screen { display: flex; }
 .advisor-lock-card { background: rgba(255, 255, 255, .96); border: 1px solid #ccdbe7; border-radius: 20px; box-shadow: 0 24px 70px rgba(27, 54, 79, .18); display: grid; gap: 14px; max-width: 620px; padding: 30px; width: 100%; }

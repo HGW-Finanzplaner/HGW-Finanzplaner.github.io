@@ -1,11 +1,10 @@
 const CACHE_PREFIX = "3d-finanzplaner-web-";
-const CACHE_NAME = `${CACHE_PREFIX}v1.5.4`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.5.5`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./app.webmanifest",
   "./app-meta.json",
-  "./cloud-config.js",
   "./assets/3d-finanzplaner.svg",
   "./assets/3d-finanzplaner-32.png",
   "./assets/3d-finanzplaner-192.png",
@@ -21,8 +20,7 @@ const APP_SHELL = [
   "./src/household-book.js",
   "./src/household-categories.js",
   "./src/pwa.js",
-  "./src/pwa-v1.5.4.js",
-  "./vendor/msal-browser.min.js"
+  "./src/pwa-v1.5.5.js",
 ];
 
 self.addEventListener("install", (event) => {

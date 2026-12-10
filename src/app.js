@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.4";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.4";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.4";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.4";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.4";
-import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.4";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.4";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.4";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.5";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.5";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.5";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.5";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.5";
+import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.5";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.5";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.5";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -2942,18 +2942,7 @@ function ensureMenuButton() {
 }
 
 function ensureInfoButtons() {
-  const headings = [
-    ["Vermögenswerte", "wealth"],
-    ["Vermögensentwicklung", "forecast"],
-    ["Forecast & FID", "fid"],
-    ["Forecast-Tabelle", "table"],
-    ["FID Score & Szenarioansicht", "flags"],
-    ["Zukünftiges Gesamtvermögen", "future-wealth"]
-  ];
-  document.querySelectorAll("h2, h3").forEach((heading) => {
-    const match = headings.find(([label]) => heading.textContent.includes(label));
-    if (match && !heading.querySelector(".info-button")) heading.insertAdjacentHTML("beforeend", " <button class=\"info-button\" data-info-key=\"" + match[1] + "\" aria-label=\"Informationen\">i</button>");
-  });
+  return undefined;
 }
 
 function captureFocusedPlanEditor() {
