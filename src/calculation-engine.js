@@ -227,7 +227,7 @@ export function calculateLoanSchedule(plan, months = 12) {
       let scheduledPayment = interest;
       let uncoveredInterest = 0;
       if (activeMonthIndex > repaymentFreeMonths && openingBalance > 0) {
-        if (repaymentMode === "annuity") {
+        if (repaymentMode === "annuity" || contractualPayment > 0) {
           const annuity = contractualPayment || openingPrincipal * (Number(loan.interestRate || 0) + Number(loan.repaymentRate || 0)) / 12;
           scheduledPayment = Math.max(0, annuity);
           regularRepayment = Math.max(0, annuity - interest);
@@ -518,12 +518,13 @@ export function calculateForecast(plan, balance, cashflow) {
     const property = propertyById.get(loan.propertyId);
     return property && ["manual", "calculated"].includes(property.cashflowMode);
   }).map((loan) => loan.id));
+  const linkedHouseholdLoanIds = new Set((plan.incomeExpense?.lines || []).filter((line) => line.loanId).map((line) => line.loanId));
 
   const propertyCashflowForMonth = (monthIndex) => propertyAssets.reduce((total, asset) => {
     const operatingOrManualCashflow = assetCashflowAtMonth(asset, monthIndex, pension.projectionStart, settings.ignoreRentExpiry === true);
     const linkedDebtService = loanSchedules.reduce((loanTotal, schedule) => {
       const loan = (plan.liabilities || []).find((entry) => entry.id === schedule.loanId);
-      return loan?.propertyId === asset.id ? loanTotal + Number(schedule.schedule[monthIndex]?.payment || 0) : loanTotal;
+      return loan?.propertyId === asset.id && !linkedHouseholdLoanIds.has(schedule.loanId) ? loanTotal + Number(schedule.schedule[monthIndex]?.payment || 0) : loanTotal;
     }, 0);
     return total + (asset.cashflowMode === "calculated" ? operatingOrManualCashflow - linkedDebtService : operatingOrManualCashflow);
   }, 0);
@@ -672,7 +673,7 @@ export function calculateForecast(plan, balance, cashflow) {
     else if (Number(freshMoney.monthly || 0) > 0) freshMoneyByType[freshMoneyTarget] = roundMoney(Number(freshMoney.monthly));
 
     const loanPayment = loanSchedules.reduce((total, entry) => total + Number(entry.schedule[monthIndex]?.payment || 0), 0);
-    const nonPropertyLoanPayment = loanSchedules.reduce((total, entry) => linkedPropertyLoanIds.has(entry.loanId) ? total : total + Number(entry.schedule[monthIndex]?.payment || 0), 0);
+    const nonPropertyLoanPayment = loanSchedules.reduce((total, entry) => linkedPropertyLoanIds.has(entry.loanId) || linkedHouseholdLoanIds.has(entry.loanId) ? total : total + Number(entry.schedule[monthIndex]?.payment || 0), 0);
     const loanInterest = loanSchedules.reduce((total, entry) => total + Number(entry.schedule[monthIndex]?.interest || 0), 0);
     const loanRepayment = loanSchedules.reduce((total, entry) => total + Number(entry.schedule[monthIndex]?.repayment || 0), 0);
     const monthCashflow = cashflow.monthly[calendarMonth.monthIndex] || {};

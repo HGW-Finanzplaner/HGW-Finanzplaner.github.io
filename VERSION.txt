@@ -1,4 +1,4 @@
-3D - Finanzplaner Web V1.5.6
+3D - Finanzplaner Web V1.5.7
 Erstellt: 10.12.2026
 Betrieb: statischer HTTPS-Webspace
 Datenspeicher: lokale IndexedDB je Browserprofil

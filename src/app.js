@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.6";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.6";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.6";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.6";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.6";
-import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.6";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.6";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.6";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.7";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.7";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.7";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.7";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.7";
+import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.7";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.7";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.7";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -195,7 +195,7 @@ function normalizePlan(plan) {
     const monthly = Array.from({ length: 12 }, (_, index) => Number(line.monthly?.[index] || 0));
     const storedActual = Array.from({ length: 12 }, (_, index) => Number(line.actualMonthly?.[index] || 0));
     const actualMode = householdActualMode({ ...line, monthly, actualMonthly: storedActual });
-    return { comment: "", section, group, householdTemplateId, savingsHorizon, share: 1, ...line, section, group, householdTemplateId, savingsHorizon, frequency: schedule.frequency, startMonth: schedule.startMonth, endMonth: schedule.endMonth, share: line.share == null ? 1 : Number(line.share), monthly, actualMode, actualMonthly: actualMode === "manual" ? storedActual : [...monthly] };
+    return { comment: "", section, group, householdTemplateId, savingsHorizon, share: 1, loanId: null, cashflowTreatment: "", linkedLoanSource: "", ...line, section, group, householdTemplateId, savingsHorizon, frequency: schedule.frequency, startMonth: schedule.startMonth, endMonth: schedule.endMonth, share: line.share == null ? 1 : Number(line.share), monthly, actualMode, actualMonthly: actualMode === "manual" ? storedActual : [...monthly] };
   });
   normalized.forecastSettings = normalized.forecastSettings || {};
   if (!normalized.forecastSettings.projectionStartDate) {
@@ -238,7 +238,105 @@ function normalizePlan(plan) {
   normalized.uiSettings.incomeValueMode = normalized.uiSettings.incomeValueMode === "actual" ? "actual" : "plan";
   normalized.versionNumber = Number(normalized.versionNumber || 1);
   normalized.updatedAt = normalized.updatedAt || null;
+  syncLoanHouseholdLinks(normalized);
   return normalized;
+}
+
+function normalizedLinkLabel(value) {
+  return String(value || "").trim().toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function loanMonthlyAmount(loan) {
+  const contractualPayment = Math.max(0, Number(loan.monthlyPayment || 0));
+  if (contractualPayment > 0) return roundMoney(contractualPayment);
+  const balance = Math.max(0, Number(loan.remainingBalance || 0));
+  const interest = balance * Math.max(0, Number(loan.interestRate || 0)) / 12;
+  const repaymentBase = loan.repaymentMode === "annuity" ? Math.max(0, Number(loan.originalAmount || balance)) : balance;
+  const repayment = repaymentBase * Math.max(0, Number(loan.repaymentRate || 0)) / 12;
+  return roundMoney(interest + repayment);
+}
+
+function loanFromHouseholdLine(line, projectionStartDate = "") {
+  const monthlyPayment = Math.max(0, Number(householdScheduleAmount(line) || 0));
+  return {
+    id: `loan-${line.id}`,
+    type: "loan",
+    label: line.label || "Kreditrate / Ratenkauf",
+    bank: "",
+    loanNumber: "",
+    details: "Aus der Haushaltsübersicht angelegt",
+    originalAmount: 0,
+    remainingBalance: 0,
+    interestRate: 0,
+    repaymentRate: 0,
+    repaymentMode: "annuity",
+    monthlyPayment,
+    repaymentFreeMonths: 0,
+    termMonths: 0,
+    extraRepayments: [],
+    assetType: "",
+    propertyId: "",
+    startDate: projectionStartDate,
+    endDate: "",
+    householdLineId: line.id
+  };
+}
+
+function syncLoanHouseholdLine(line, loan, { forceAmount = false } = {}) {
+  const amount = loanMonthlyAmount(loan);
+  line.loanId = loan.id;
+  line.cashflowTreatment = loan.propertyId || loan.assetType === "property" ? "property" : "household";
+  line.householdTemplateId = "expense-loan";
+  line.kind = "privateExpense";
+  line.section = "Private Ausgaben";
+  line.group = "Finanzen";
+  if (!line.label || line.linkedLoanSource === "loan") line.label = loan.label || loan.bank || "Kreditrate / Ratenkauf";
+  if (forceAmount || line.linkedLoanSource !== "household") {
+    line.monthly = Array(12).fill(amount);
+    line.frequency = "monthly";
+    line.startMonth = 0;
+    line.endMonth = 11;
+    if (line.actualMode !== "manual") line.actualMonthly = [...line.monthly];
+  }
+  return line;
+}
+
+function syncLoanHouseholdLinks(plan) {
+  const lines = plan.incomeExpense.lines;
+  const loans = plan.liabilities;
+  const projectionStartDate = plan.forecastSettings?.projectionStartDate || "";
+  for (const line of [...lines]) {
+    if (line.loanId) {
+      let loan = loans.find((entry) => entry.id === line.loanId);
+      if (!loan) {
+        loan = loanFromHouseholdLine(line, projectionStartDate);
+        loans.push(loan);
+      }
+      loan.householdLineId = line.id;
+      if (line.linkedLoanSource === "household") loan.monthlyPayment = Math.max(0, Number(householdScheduleAmount(line) || 0));
+      syncLoanHouseholdLine(line, loan);
+      continue;
+    }
+    if (line.householdTemplateId !== "expense-loan") continue;
+    let loan = loans.find((entry) => entry.householdLineId === line.id || normalizedLinkLabel(entry.label) === normalizedLinkLabel(line.label));
+    if (!loan) {
+      loan = loanFromHouseholdLine(line, projectionStartDate);
+      loans.push(loan);
+      line.linkedLoanSource = "household";
+    }
+    loan.householdLineId = line.id;
+    syncLoanHouseholdLine(line, loan);
+  }
+  for (const loan of loans) {
+    let line = lines.find((entry) => entry.loanId === loan.id || entry.id === loan.householdLineId);
+    if (!line) {
+      line = createHouseholdLine("expense-loan", loanMonthlyAmount(loan), { id: `line-loan-${loan.id}`, label: loan.label || loan.bank || "Kreditrate / Ratenkauf" });
+      line.linkedLoanSource = "loan";
+      lines.push(line);
+    }
+    loan.householdLineId = line.id;
+    syncLoanHouseholdLine(line, loan);
+  }
 }
 
 function assertImportablePlan(plan) {
@@ -2272,8 +2370,9 @@ function saveNewLoanDialog() {
   const remainingBalance = parseNumber(document.getElementById("loan-create-balance").value);
   const originalAmount = parseNumber(document.getElementById("loan-create-original").value) || remainingBalance;
   const label = document.getElementById("loan-create-label").value.trim() || bank || "Neuer Kredit";
+  const monthlyPayment = parseNumber(document.getElementById("loan-create-payment").value);
   rememberHistory();
-  currentPlan.liabilities.push({ id: `loan-${Date.now()}-${Math.random().toString(16).slice(2)}`, type: "loan", label, bank, loanNumber: document.getElementById("loan-create-number").value.trim(), details: document.getElementById("loan-create-details").value.trim(), originalAmount, remainingBalance, interestRate: parseNumber(document.getElementById("loan-create-interest").value) / 100, repaymentRate: parseNumber(document.getElementById("loan-create-repayment").value) / 100, repaymentMode: "declining-rate", monthlyPayment: parseNumber(document.getElementById("loan-create-payment").value), repaymentFreeMonths: 0, termMonths: 0, startDate: document.getElementById("loan-create-start").value, endDate: document.getElementById("loan-create-end").value, extraRepayments: [] });
+  currentPlan.liabilities.push({ id: `loan-${Date.now()}-${Math.random().toString(16).slice(2)}`, type: "loan", label, bank, loanNumber: document.getElementById("loan-create-number").value.trim(), details: document.getElementById("loan-create-details").value.trim(), originalAmount, remainingBalance, interestRate: parseNumber(document.getElementById("loan-create-interest").value) / 100, repaymentRate: parseNumber(document.getElementById("loan-create-repayment").value) / 100, repaymentMode: monthlyPayment > 0 ? "annuity" : "declining-rate", monthlyPayment, repaymentFreeMonths: 0, termMonths: 0, startDate: document.getElementById("loan-create-start").value, endDate: document.getElementById("loan-create-end").value, extraRepayments: [] });
   closeModal("loan-create-modal");
   statusMessage = "Kredit hinzugefügt";
   renderAll();
@@ -2360,6 +2459,8 @@ function saveLoanDetails() {
   loan.startDate = document.getElementById("loan-detail-start").value;
   loan.endDate = document.getElementById("loan-detail-end").value;
   loan.extraRepayments = document.getElementById("loan-detail-extra").value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => { const [monthIndex, amount] = line.split(":"); return { monthIndex: Math.max(1, parseNumber(monthIndex)), amount: Math.max(0, parseNumber(amount)) }; }).filter((entry) => entry.amount > 0);
+  const linkedLine = currentPlan.incomeExpense.lines.find((line) => line.loanId === loan.id || line.id === loan.householdLineId);
+  if (linkedLine) { linkedLine.linkedLoanSource = "loan"; syncLoanHouseholdLine(linkedLine, loan, { forceAmount: true }); }
   closeModal("loan-detail-modal");
   statusMessage = "Kreditvertrag und Tilgungsmodell gespeichert";
   renderAll();
@@ -2404,11 +2505,20 @@ function openDeleteEntryDialog(kind, id) {
 function confirmDeleteEntry(kind, id) {
   rememberHistory();
   if (kind === "asset") currentPlan.assets = currentPlan.assets.filter((entry) => entry.id !== id);
-  if (kind === "loan") currentPlan.liabilities = currentPlan.liabilities.filter((entry) => entry.id !== id);
+  if (kind === "loan") {
+    const loan = getLoan(id);
+    currentPlan.liabilities = currentPlan.liabilities.filter((entry) => entry.id !== id);
+    if (loan?.householdLineId) currentPlan.incomeExpense.lines = currentPlan.incomeExpense.lines.filter((entry) => entry.id !== loan.householdLineId);
+    else currentPlan.incomeExpense.lines = currentPlan.incomeExpense.lines.filter((entry) => entry.loanId !== id);
+  }
   if (kind === "risk") currentPlan.riskContracts = currentPlan.riskContracts.filter((entry) => entry.id !== id);
   if (kind === "tracking") currentPlan.trackingSnapshots = currentPlan.trackingSnapshots.filter((entry) => (entry.id || entry.date) !== id);
   if (kind === "note") currentPlan.notes = currentPlan.notes.filter((entry) => entry.id !== id);
-  if (kind === "income") currentPlan.incomeExpense.lines = currentPlan.incomeExpense.lines.filter((entry) => entry.id !== id);
+  if (kind === "income") {
+    const line = getLine(id);
+    currentPlan.incomeExpense.lines = currentPlan.incomeExpense.lines.filter((entry) => entry.id !== id);
+    if (line?.loanId) currentPlan.liabilities = currentPlan.liabilities.filter((entry) => entry.id !== line.loanId);
+  }
   closeModal("entry-delete-modal");
   statusMessage = "Eintrag aus aktuellem Entwurf entfernt";
   renderAll();
@@ -3476,7 +3586,13 @@ function handleInput(event) {
   if (target.dataset.incomeId) {
     const line = getLine(target.dataset.incomeId);
     if (!line) return;
-    if (target.dataset.incomeField === "label") line.label = target.value;
+    if (target.dataset.incomeField === "label") {
+      line.label = target.value;
+      if (line.loanId) {
+        const linkedLoan = getLoan(line.loanId);
+        if (linkedLoan) linkedLoan.label = target.value;
+      }
+    }
     if (target.dataset.incomeField === "group") line.group = target.value || "Sonstiges";
     if (target.dataset.incomeField === "kind") {
       line.kind = target.value;
@@ -3492,7 +3608,14 @@ function handleInput(event) {
     }
     if (target.dataset.incomeField === "quickAmount") {
       const schedule = normalizeHouseholdSchedule(line);
-      if (schedule.frequency !== "custom") setHouseholdSchedule(line, parseNumber(target.value), schedule.frequency, schedule.startMonth, schedule.endMonth);
+      if (schedule.frequency !== "custom") {
+        const amount = parseNumber(target.value);
+        setHouseholdSchedule(line, amount, schedule.frequency, schedule.startMonth, schedule.endMonth);
+        if (line.loanId) {
+          const linkedLoan = getLoan(line.loanId);
+          if (linkedLoan) { linkedLoan.monthlyPayment = amount; linkedLoan.repaymentMode = "annuity"; line.linkedLoanSource = "household"; }
+        }
+      }
     }
     if (target.dataset.incomeField === "quickFrequency" && target.value !== "custom") {
       const schedule = normalizeHouseholdSchedule(line);
@@ -3533,6 +3656,11 @@ function handleInput(event) {
     if (["label", "bank", "loanNumber", "details", "startDate", "endDate", "repaymentMode", "assetType", "propertyId"].includes(target.dataset.loanField)) loan[target.dataset.loanField] = target.value;
     else if (["interestRate", "repaymentRate"].includes(target.dataset.loanField)) loan[target.dataset.loanField] = parseNumber(target.value) / 100;
     else loan[target.dataset.loanField] = parseNumber(target.value);
+    const linkedLine = currentPlan.incomeExpense.lines.find((line) => line.loanId === loan.id || line.id === loan.householdLineId);
+    if (linkedLine && ["label", "interestRate", "repaymentRate", "monthlyPayment", "repaymentMode", "remainingBalance"].includes(target.dataset.loanField)) {
+      linkedLine.linkedLoanSource = "loan";
+      syncLoanHouseholdLine(linkedLine, loan, { forceAmount: true });
+    }
   }
   if (target.dataset.riskId) {
     const contract = getRisk(target.dataset.riskId);
@@ -3928,7 +4056,12 @@ function bindEvents() {
     const toggleIncomeGroup = event.target.closest("[data-toggle-income-group]");
     if (toggleIncomeGroup) { const key = toggleIncomeGroup.dataset.toggleIncomeGroup; if (collapsedIncomeGroups.has(key)) collapsedIncomeGroups.delete(key); else collapsedIncomeGroups.add(key); renderIncomeTable(); }
     const editIncomeSchedule = event.target.closest("[data-edit-income-schedule]");
-    if (editIncomeSchedule) { openIncomeScheduleEditor(editIncomeSchedule.dataset.editIncomeSchedule); return; }
+    if (editIncomeSchedule) {
+      const line = getLine(editIncomeSchedule.dataset.editIncomeSchedule);
+      if (line?.loanId) openLoanDetails(line.loanId);
+      else openIncomeScheduleEditor(editIncomeSchedule.dataset.editIncomeSchedule);
+      return;
+    }
     const resetIncomeActual = event.target.closest("[data-reset-income-actual]");
     if (resetIncomeActual) {
       const line = getLine(resetIncomeActual.dataset.resetIncomeActual);
