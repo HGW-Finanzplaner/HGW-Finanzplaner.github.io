@@ -80,8 +80,9 @@ function insurancePremiumForYear(contract, year) {
   return basePremium * Math.pow(1 + increase, elapsedYears);
 }
 
-function monthlyInsurancePremium(plan, monthIndex, year = forecastReferenceYear(plan)) {
+function monthlyInsurancePremium(plan, monthIndex, year = forecastReferenceYear(plan), includeLinkedHouseholdLines = false) {
   return roundMoney(sum((plan.riskContracts || [])
+    .filter((contract) => includeLinkedHouseholdLines || !contract.householdLineId)
     .filter((contract) => contractIsActiveDuringMonth(contract, year, monthIndex))
     .map((contract) => insurancePremiumForYear(contract, year))));
 }
@@ -1120,8 +1121,8 @@ export function calculateRisk(plan, balance, cashflow) {
   const availableCapital = settings.offsetPositiveNetWorth === false ? 0 : Math.max(0, Number(balance.netWorth || 0));
   const disabilityNeed = roundMoney(Math.max(Number(settings.disabilityMinimumNeed || 0), privateExpenses * Math.max(0, Number(settings.disabilityNeedPercent || 0)) / 100));
   const referenceYear = forecastReferenceYear(plan);
-  const monthlyPremiums = monthlyInsurancePremium(plan, 0, referenceYear);
-  const annualPremiums = roundMoney(sum(Array.from({ length: 12 }, (_, monthIndex) => monthlyInsurancePremium(plan, monthIndex, referenceYear))));
+  const monthlyPremiums = monthlyInsurancePremium(plan, 0, referenceYear, true);
+  const annualPremiums = roundMoney(sum(Array.from({ length: 12 }, (_, monthIndex) => monthlyInsurancePremium(plan, monthIndex, referenceYear, true))));
   return {
     deathCoverage,
     deathNeed,
