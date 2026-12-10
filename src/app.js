@@ -1,11 +1,11 @@
-import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.3";
-import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.3";
-import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.3";
-import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.3";
-import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.3";
-import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.3";
-import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.3";
-import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.3";
+import { MONTH_NAMES, calculateCashflow, calculatePlan, roundMoney, validatePlan } from "./calculation-engine.js?v=1.5.4";
+import { createCustomerPackage, verifyCustomerPackage } from "./cloud-package.js?v=1.5.4";
+import { calculateContentHash, createFinanceDataStore, stableStringify } from "./data-store.js?v=1.5.4";
+import { ADVISOR_IDENTITY_SETTING_KEY, advisorIdentityKey, advisorIdentityLabel, sameAdvisorIdentity } from "./advisor-identity.js?v=1.5.4";
+import { SyncConflictError, chooseSyncDirectory, listDirectoryCases, readCaseFromDirectory, supportsFolderSync, syncCaseToDirectory, writeWorkspaceBackup } from "./folder-sync.js?v=1.5.4";
+import { FFG_GROUPS, HOUSEHOLD_STARTER_AREAS, SAVINGS_HORIZONS, applyHouseholdTemplate, createHouseholdLine, defaultGroupForKind, ffgGroupForLine, getHouseholdTemplate, householdFamilyForKind, inferHouseholdTemplateId, savingsHorizonForLine, savingsSectionForHorizon, templatesForFamily } from "./household-categories.js?v=1.5.4";
+import { HOUSEHOLD_FREQUENCIES, analyzeHousehold, analyzeSavingsAllocation, createScheduledMonthlyValues, householdActualMode, householdLineSeries, householdScheduleLabel, inferHouseholdSchedule, normalizeHouseholdSchedule } from "./household-book.js?v=1.5.4";
+import { OneDriveWorkspaceSync, isOneDriveConfigReady, normalizeOneDriveConfig } from "./onedrive-sync.js?v=1.5.4";
 
 const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const euroPrecise = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -885,20 +885,22 @@ function renderHouseholdStarterAreas(analysis) {
   const savings = analyzeSavingsAllocation(currentPlan.incomeExpense.lines, currentPlan.assets);
   const household = financialOverviewHousehold(currentPlan, currentResult, savings.planTotal);
   const rowsById = Object.fromEntries(household.rows.map((row) => [row.id, row]));
-  container.innerHTML = FFG_GROUPS.map((group) => {
+  const groupRows = FFG_GROUPS.map((group) => {
+    const monthlyTotal = group.id === "income" ? household.monthlyNetIncome : Number(rowsById[group.id]?.monthly || 0);
+    const targetBadge = group.targetPercent == null ? `<span class="ffg-target-badge neutral">Zufluss</span>` : `<span class="ffg-target-badge">Richtwert ${formatPercent(group.targetPercent)}</span>`;
+    const groupHeader = `<tr class="household-quick-group" data-ffg-group="${group.id}" data-ffg-group-row="${group.id}" style="--ffg-color:${group.color}"><th colspan="5"><div class="household-quick-group-title"><span class="household-quick-group-marker" aria-hidden="true"></span><div><strong>${escapeHtml(group.label)}</strong><small>${escapeHtml(group.subtitle)}</small></div><div class="household-quick-group-total">${targetBadge}<b>${formatEuro(monthlyTotal)} <small>/ Monat</small></b></div></div></th></tr>`;
     const body = HOUSEHOLD_STARTER_AREAS.filter((area) => area.ffgGroup === group.id).map((area) => {
       const lines = currentPlan.incomeExpense.lines.filter((line) => householdAreaForLine(line)?.id === area.id);
       const rows = lines.length ? lines : [null];
       return rows.map((line, rowIndex) => householdLedgerRow(area, line, rowIndex, rows.length, area.id === "expense-insurance" ? automaticInsuranceMonthly : 0)).join("");
     }).join("");
-    const monthlyTotal = group.id === "income" ? household.monthlyNetIncome : Number(rowsById[group.id]?.monthly || 0);
-    const targetBadge = group.targetPercent == null ? `<span class="ffg-target-badge neutral">Zufluss</span>` : `<span class="ffg-target-badge">Richtwert ${formatPercent(group.targetPercent)}</span>`;
     const extension = group.id === "savings"
-      ? `<div class="ffg-ledger-extension savings-extension"><div class="ffg-extension-heading"><div><strong>Sparstruktur</strong><small>Direkt unter dem grünen Sparbereich</small></div><div class="household-panel-kpi"><span>Gesamt</span><strong id="household-savings-total">–</strong><small id="household-savings-income-rate">–</small></div></div><div id="household-savings-allocation" class="household-savings-allocation"></div></div>`
-      : group.id === "protection" ? `<div class="ffg-ledger-extension protection-extension"><div id="household-insurance-overview"></div></div>` : "";
-    const wideClass = ["income", "living", "savings"].includes(group.id) ? " ffg-ledger-wide" : "";
-    return `<section class="household-ledger ffg-ledger tone-${group.id}${wideClass}" data-ffg-group="${group.id}" style="--ffg-color:${group.color}"><div class="household-ledger-heading"><div><span>${escapeHtml(group.subtitle)}</span><h4>${escapeHtml(group.label)}</h4></div><div class="ffg-ledger-heading-total">${targetBadge}<strong>${formatEuro(monthlyTotal)} <small>/ Monat</small></strong></div></div><div class="household-ledger-scroll"><table class="household-ledger-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag</th><th>Rhythmus</th><th></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Monatlich gesamt</td><td colspan="3"><strong>${formatEuro(monthlyTotal)}</strong></td></tr></tfoot></table></div>${extension}</section>`;
+      ? `<tr class="household-quick-extension"><td colspan="5"><div class="ffg-ledger-extension savings-extension"><div class="ffg-extension-heading"><div><strong>Sparstruktur</strong><small>Kurz-, mittel- und langfristig direkt aus den Sparpositionen</small></div><div class="household-panel-kpi"><span>Gesamt</span><strong id="household-savings-total">–</strong><small id="household-savings-income-rate">–</small></div></div><div id="household-savings-allocation" class="household-savings-allocation"></div></div></td></tr>`
+      : group.id === "protection" ? `<tr class="household-quick-extension"><td colspan="5"><div class="ffg-ledger-extension protection-extension"><div id="household-insurance-overview"></div></div></td></tr>` : "";
+    return `${groupHeader}${body}${extension}`;
   }).join("");
+  const totalOutflow = Number(rowsById.protection?.monthly || 0) + Number(rowsById.fixed?.monthly || 0) + Number(rowsById.living?.monthly || 0) + Number(rowsById.savings?.monthly || 0);
+  container.innerHTML = `<div class="household-quick-ledger"><div class="household-quick-help"><span><strong>Schnellerfassung</strong> – Bereich auswählen, Monatswert eintragen, fertig.</span><span class="household-auto-link-status">✓ Wird automatisch in Cashflow, FID, Sparstruktur und Absicherung übernommen</span></div><div class="household-ledger-scroll"><table class="household-ledger-table household-quick-table"><thead><tr><th>Bereich</th><th>Position</th><th>Betrag / Monat</th><th>Rhythmus</th><th>Details</th></tr></thead><tbody>${groupRows}</tbody><tfoot><tr><td colspan="2">Haushalt gesamt</td><td><strong>${formatEuro(totalOutflow)}</strong></td><td colspan="2"><span class="household-quick-footer-note">Alle Eingaben werden sofort neu berechnet</span></td></tr></tfoot></table></div></div>`;
 }
 
 function renderSavingsAllocation() {

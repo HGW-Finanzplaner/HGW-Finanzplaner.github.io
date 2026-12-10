@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "3d-finanzplaner-web-";
-const CACHE_NAME = `${CACHE_PREFIX}v1.5.3`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.5.4`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -21,7 +21,7 @@ const APP_SHELL = [
   "./src/household-book.js",
   "./src/household-categories.js",
   "./src/pwa.js",
-  "./src/pwa-v1.5.3.js",
+  "./src/pwa-v1.5.4.js",
   "./vendor/msal-browser.min.js"
 ];
 

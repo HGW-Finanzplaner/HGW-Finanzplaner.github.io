@@ -1,7 +1,7 @@
 {
   "applicationId": "finanzplaner-lokal",
   "name": "3D - Finanzplaner",
-  "release": "1.5.3",
+  "release": "1.5.4",
   "dataOrigin": "https://hgw-finanzplaner.github.io",
   "storage": "IndexedDB + persönlicher OneDrive-App-Ordner"
 }
